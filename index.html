@@ -1,0 +1,2229 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>CubeWorld v2</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{overflow:hidden;background:#000;font-family:'Segoe UI',Arial,sans-serif}
+canvas{display:block}
+#hud{position:fixed;top:0;left:0;width:100%;pointer-events:none;z-index:10}
+#hbar{position:absolute;top:12px;left:12px;width:200px;height:20px;background:#333;border-radius:3px;border:2px solid #555}
+#hfill{height:100%;background:linear-gradient(90deg,#c0392b,#e74c3c);border-radius:1px;transition:width .3s}
+#htxt{position:absolute;top:12px;left:22px;color:#fff;font-size:12px;line-height:20px;font-weight:bold;text-shadow:1px 1px 2px #000}
+#mdisp{position:absolute;top:12px;right:12px;color:#00e5ff;font-size:16px;font-weight:bold;text-shadow:2px 2px 4px #000}
+#dayi{position:absolute;top:38px;right:12px;color:#ffd54f;font-size:13px;text-shadow:1px 1px 3px #000}
+#chint{position:absolute;top:45px;left:12px;color:rgba(255,255,255,.35);font-size:10px;line-height:1.4}
+#hotbar{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);display:flex;gap:2px;background:rgba(0,0,0,.55);padding:3px;border-radius:4px;border:2px solid #555}
+.hs{width:44px;height:44px;background:rgba(100,100,100,.4);border:2px solid #444;display:flex;align-items:center;justify-content:center;flex-direction:column;color:#fff;font-size:8px;position:relative;cursor:pointer}
+.hs.act{border-color:#fff;background:rgba(255,255,255,.15)}
+.hs .sc{position:absolute;bottom:1px;right:3px;font-size:10px;font-weight:bold;text-shadow:1px 1px 1px #000}
+.hs .sk{position:absolute;top:0;left:2px;font-size:8px;color:#aaa}
+#cross{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:20px;height:20px;pointer-events:none;z-index:11}
+#cross::before,#cross::after{content:'';position:absolute;background:rgba(255,255,255,.55)}
+#cross::before{width:2px;height:20px;left:9px;top:0}
+#cross::after{width:20px;height:2px;top:9px;left:0}
+#msg{position:fixed;top:38%;left:50%;transform:translate(-50%,-50%);color:#fff;font-size:20px;font-weight:bold;text-shadow:2px 2px 6px #000;pointer-events:none;z-index:20;opacity:0;transition:opacity .3s}
+#mbw{position:fixed;top:54%;left:50%;transform:translate(-50%,-50%);width:160px;height:8px;background:rgba(0,0,0,.6);border-radius:4px;pointer-events:none;z-index:20;display:none}
+#mbf{height:100%;background:#3498db;border-radius:4px;width:0%}
+#tinfo{position:fixed;top:50%;left:50%;transform:translate(16px,-50%);color:#fff;font-size:11px;text-shadow:1px 1px 2px #000;pointer-events:none;z-index:11;opacity:0}
+.ov{position:fixed;top:0;left:0;width:100%;height:100%;z-index:100;display:none;align-items:center;justify-content:center}
+.ov.open{display:flex}
+#inv-ov{background:rgba(0,0,0,.7)}
+#inv-p{background:#1a1a1a;border:2px solid #555;border-radius:8px;padding:16px;color:#fff;width:380px;pointer-events:all}
+#inv-p h2{text-align:center;margin-bottom:10px;font-size:16px;color:#aaa}
+.igrid{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.islot{width:58px;height:58px;background:#2a2a2a;border:2px solid #444;border-radius:4px;display:flex;align-items:center;justify-content:center;flex-direction:column;font-size:9px;color:#ccc;position:relative;cursor:pointer}
+.islot:hover{border-color:#888}
+.islot .sc{position:absolute;bottom:1px;right:3px;font-weight:bold;font-size:11px;text-shadow:1px 1px 1px #000}
+.ob{display:block;margin:10px auto 0;padding:5px 20px;background:#555;border:none;color:#fff;border-radius:4px;cursor:pointer;font-size:12px;pointer-events:all}
+#tr-ov{background:rgba(0,0,0,.75)}
+#tr-p{background:#2d1f0e;border:3px solid #8b6914;border-radius:10px;padding:18px;color:#fff;width:460px;max-height:70vh;overflow-y:auto;pointer-events:all}
+#tr-p h2{text-align:center;color:#f5c842;margin-bottom:12px}
+.ttabs{display:flex;gap:4px;margin-bottom:10px;justify-content:center;flex-wrap:wrap}
+.tt{padding:4px 12px;background:#3e2c10;border:1px solid #6b4c12;border-radius:4px;color:#ddd;cursor:pointer;font-size:11px}
+.tt.act{background:#8b6914;color:#fff}
+.tg{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.ti{background:#3e2c10;border:1px solid #6b4c12;border-radius:5px;padding:7px;display:flex;align-items:center;gap:7px;cursor:pointer}
+.ti:hover{background:#5a3d14}
+.ti.dis{opacity:.4;cursor:default}
+.ti .ic{width:32px;height:32px;border-radius:3px;flex-shrink:0}
+.ti .nm{font-weight:bold;font-size:11px}
+.ti .ds{font-size:9px;color:#bba066}
+.ti .pr{color:#00e5ff;font-weight:bold;font-size:12px;margin-left:auto;white-space:nowrap}
+#death{background:rgba(139,0,0,.75);z-index:200;flex-direction:column}
+#death h1{color:#fff;font-size:44px;margin-bottom:18px}
+#death button{padding:10px 36px;font-size:16px;background:#c0392b;border:none;color:#fff;border-radius:8px;cursor:pointer;pointer-events:all}
+#pause{background:rgba(0,0,0,.6);z-index:150;flex-direction:column}
+#pause h1{color:#fff;font-size:32px;margin-bottom:18px}
+#pause button{padding:8px 28px;font-size:14px;background:#27ae60;border:none;color:#fff;border-radius:8px;cursor:pointer;margin:4px;pointer-events:all}
+#start{position:fixed;top:0;left:0;width:100%;height:100%;background:linear-gradient(135deg,#1a0a00,#2d1f0e,#0a3d0a);z-index:300;display:flex;align-items:center;justify-content:center;flex-direction:column}
+#start h1{color:#4caf50;font-size:48px;margin-bottom:6px;text-shadow:3px 3px 6px rgba(0,0,0,.5);font-family:monospace}
+#start p{color:#8b8;font-size:13px;margin-bottom:20px}
+#sbtn{padding:12px 40px;font-size:18px;background:#4caf50;border:none;color:#fff;border-radius:6px;cursor:pointer;font-weight:bold;font-family:monospace}
+#sbtn:hover{background:#66bb6a}
+#fps{position:fixed;top:4px;left:50%;transform:translateX(-50%);color:rgba(255,255,255,.3);font-size:10px;z-index:10;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="start"><h1>CUBEWORLD</h1><p>v2 - Mine, Build, Buy a Rocket, Escape!</p><button id="sbtn">PLAY</button></div>
+<div id="hud">
+  <div id="hbar"><div id="hfill" style="width:100%"></div></div>
+  <div id="htxt">10/10</div>
+  <div id="mdisp"><span style="display:inline-block;width:11px;height:11px;background:#00e5ff;transform:rotate(45deg);border-radius:1px"></span> <span id="mval">0</span></div>
+  <div id="dayi">Day 1</div>
+  <div id="chint">Стрелки/WASD-движение Пробел-прыжок<br>X(держать)-копать C-поставить блок<br>V-транспорт E-рюкзак B-торговля<br>F4-вид сверху F5-вид1 T-вид3<br>1-9 выбор предмета Esc-пауза<br><span onclick="toggleCode()" style="color:#ffd700;cursor:pointer;pointer-events:all">P-секрет</span> <span onclick="openParkour()" style="color:#4caf50;cursor:pointer;pointer-events:all">Y-паркур</span></div>
+  <div id="hotbar"></div>
+</div>
+<div id="cross"></div><div id="tinfo"></div><div id="msg"></div>
+<div id="mbw"><div id="mbf"></div></div>
+<div class="ov" id="inv-ov"><div id="inv-p"><h2>INVENTORY</h2><div class="igrid" id="igrid"></div><h3 style="text-align:center;margin:12px 0 6px;font-size:13px;color:#888">HOTBAR (click item above to assign)</h3><div class="igrid" id="hbgrid" style="grid-template-columns:repeat(9,1fr)"></div><button class="ob" onclick="toggleInv()">Close [E]</button></div></div>
+<div class="ov" id="tr-ov"><div id="tr-p"><h2>VILLAGE TRADE</h2><div class="ttabs" id="ttabs"></div><div id="trc"></div><button class="ob" onclick="toggleTrade()" style="background:#8b6914">Close [B]</button></div></div>
+<div class="ov" id="death"><h1>YOU DIED</h1><button onclick="respawn()">Respawn</button></div>
+<div class="ov" id="pause"><h1>PAUSED</h1><button onclick="resume()">Resume</button></div>
+<div id="fps"></div>
+<div id="parkour-menu" class="ov" style="z-index:120;background:rgba(0,0,0,.85)">
+  <div style="background:linear-gradient(135deg,#0a1a0a,#1a3a1a);border:3px solid #4caf50;border-radius:12px;padding:24px;color:#fff;width:440px;max-height:80vh;overflow-y:auto;pointer-events:all;text-align:center">
+    <h2 style="color:#4caf50;font-size:22px;margin-bottom:6px">ИСПЫТАНИЯ ПАРКУРА</h2>
+    <p style="color:#aaa;font-size:12px;margin-bottom:16px">Пройди уровень - получи алмазы!</p>
+    <div id="pkr-levels" style="display:flex;flex-direction:column;gap:8px"></div>
+    <button onclick="closeParkour()" style="margin-top:14px;padding:6px 24px;background:#444;border:none;color:#fff;border-radius:6px;cursor:pointer">Закрыть</button>
+  </div>
+</div>
+<div id="pkr-hud" style="display:none;position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:200;background:rgba(0,0,0,.8);border:2px solid #4caf50;border-radius:8px;padding:8px 20px;color:#fff;font-size:14px;text-align:center;pointer-events:none">
+  <span id="pkr-name">Паркур 1</span><br>
+  <span style="color:#aaa;font-size:11px">Доберись до финиша!</span><br>
+  <button onclick="exitParkour()" style="margin-top:4px;padding:3px 14px;background:#c0392b;border:none;color:#fff;border-radius:4px;cursor:pointer;font-size:11px;pointer-events:all">Выйти</button>
+</div>
+<div id="planet-menu" class="ov" style="z-index:120;background:rgba(0,0,20,.85)">
+  <div style="background:linear-gradient(135deg,#0a0a2e,#1a1a4e);border:3px solid #4488ff;border-radius:12px;padding:24px;color:#fff;width:420px;pointer-events:all;text-align:center">
+    <h2 style="color:#4488ff;font-size:22px;margin-bottom:6px">ЗАПУСК РАКЕТЫ</h2>
+    <p style="color:#aaa;font-size:13px;margin-bottom:18px">Куда летим?</p>
+    <div id="planet-btns" style="display:flex;flex-direction:column;gap:10px"></div>
+    <button onclick="closePlanetMenu()" style="margin-top:14px;padding:6px 24px;background:#444;border:none;color:#fff;border-radius:6px;cursor:pointer;font-size:13px">Отмена</button>
+  </div>
+</div>
+<div id="planet-guide" class="ov" style="z-index:130;background:rgba(0,0,0,.9)">
+  <div style="background:#1a1a2e;border:3px solid #ffd700;border-radius:12px;padding:24px;color:#fff;width:400px;pointer-events:all;text-align:center">
+    <h2 id="guide-title" style="color:#ffd700;margin-bottom:12px">Гид по камням</h2>
+    <div id="guide-content" style="margin-bottom:16px"></div>
+    <button onclick="closePlanetGuide()" style="padding:8px 30px;background:#ffd700;border:none;color:#000;border-radius:6px;cursor:pointer;font-size:14px;font-weight:bold">ПОНЯТНО!</button>
+  </div>
+</div>
+<div id="codebox" style="position:fixed;bottom:60px;right:12px;z-index:50;display:none;background:rgba(0,0,0,.8);border:2px solid #ffd700;border-radius:8px;padding:10px;pointer-events:all">
+  <div style="color:#ffd700;font-size:12px;margin-bottom:6px">Секретный код:</div>
+  <input id="codeinp" type="text" placeholder="Введи код..." style="background:#111;color:#fff;border:1px solid #555;border-radius:4px;padding:4px 8px;font-size:13px;width:140px">
+  <button onclick="checkCode()" style="margin-left:4px;padding:4px 10px;background:#ffd700;border:none;color:#000;border-radius:4px;cursor:pointer;font-weight:bold">OK</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ============================================================
+// CUBEWORLD v2 - OPTIMIZED CHUNK-BASED VOXEL ENGINE
+// ============================================================
+// Key optimization: blocks stored in flat arrays, rendered as
+// merged geometry chunks. Only exposed faces are rendered.
+// ============================================================
+
+const WX=64, WZ=64, WY=16; // world size in blocks (taller for hills)
+const HWX=WX/2, HWZ=WZ/2;
+const CK=16; // chunk size
+const NCX=WX/CK, NCZ=WZ/CK;
+const GRAV=-22, JUMPV=8.5, PSPD=5.5;
+const DAYLEN=300, ELIMIT=12;
+
+// ---- Block types ----
+const AIR=0,GRASS=1,DIRT=2,STONE=3,SAND=4,LOG=5,LEAVES=6,COAL=7,IRON=8,GOLD=9,DIAMOND=10,PLANKS=11,COBBLE=12,WATER=13;
+const MOON_ROCK=14,MOON_BOOM=15,MARS_ROCK=16,MARS_BOOM=17,SUN_ROCK=18,SUN_BOOM=19,MOON_DIRT=20,MARS_DIRT=21,SUN_DIRT=22,OBSIDIAN=23;
+const BNAMES=['Air','Grass','Dirt','Stone','Sand','Wood','Leaves','Coal','Iron','Gold','Diamond','Planks','Cobble','Water',
+  'Лунный камень','Лунная бомба','Камень Марса','Бомба Марса','Камень Солнца','Бомба Солнца','Лунный грунт','Грунт Марса','Грунт Солнца','Обсидиан'];
+const BHARD=[0,1,1,2,1,1,0,2,3,4,5,1,2,99, 6,6,8,8,10,10,3,5,7,6];
+const BDROP=[0,DIRT,DIRT,COBBLE,SAND,LOG,LEAVES,COAL,IRON,GOLD,DIAMOND,PLANKS,COBBLE,0,
+  MOON_ROCK,0,MARS_ROCK,0,SUN_ROCK,0,MOON_DIRT,MARS_DIRT,SUN_DIRT,OBSIDIAN];
+const BSELL=[0,0,0,2,0,1,0,4,8,16,0,1,1,0, 0,0,0,0,0,0,0,0,0,30];
+const BPLACEABLE=[0,0,1,1,1,1,0,0,0,0,0,1,1,0, 0,0,0,0,0,0,1,1,1,1];
+
+// Drop names for inventory
+const DROPNAME={};
+DROPNAME[DIRT]='Dirt';DROPNAME[COBBLE]='Cobble';DROPNAME[SAND]='Sand';DROPNAME[LOG]='Wood';
+DROPNAME[LEAVES]='Leaves';DROPNAME[COAL]='Coal';DROPNAME[IRON]='Iron';DROPNAME[GOLD]='Gold';
+DROPNAME[DIAMOND]='Diamond';DROPNAME[PLANKS]='Planks';DROPNAME[STONE]='Stone';
+DROPNAME[MOON_ROCK]='Лунный камень';DROPNAME[MARS_ROCK]='Камень Марса';DROPNAME[SUN_ROCK]='Камень Солнца';
+DROPNAME[MOON_DIRT]='Лунный грунт';DROPNAME[MARS_DIRT]='Грунт Марса';DROPNAME[SUN_DIRT]='Грунт Солнца';
+DROPNAME[OBSIDIAN]='Обсидиан';
+const DROPCOL={};
+DROPCOL[DIRT]='#8b6b3a';DROPCOL[COBBLE]='#7a7a7a';DROPCOL[SAND]='#e8d478';DROPCOL[LOG]='#6b4226';
+DROPCOL[LEAVES]='#2d7a1e';DROPCOL[COAL]='#333';DROPCOL[IRON]='#d4a574';DROPCOL[GOLD]='#ffd700';
+DROPCOL[DIAMOND]='#00e5ff';DROPCOL[PLANKS]='#bc8c4a';DROPCOL[STONE]='#888';
+DROPCOL[MOON_ROCK]='#b0b8cc';DROPCOL[MARS_ROCK]='#c0501a';DROPCOL[SUN_ROCK]='#ffcc00';
+DROPCOL[MOON_DIRT]='#888eaa';DROPCOL[MARS_DIRT]='#8b3a1a';DROPCOL[SUN_DIRT]='#ff8800';
+DROPCOL[OBSIDIAN]='#8800ff';
+
+const TOOLS=[
+  {id:'hands',name:'Руки',pow:1,spd:1,price:0},
+  {id:'wpick',name:'Деревянная кирка',pow:2,spd:1.5,price:5,col:'#bc8c4a'},
+  {id:'spick',name:'Каменная кирка',pow:3,spd:2,price:15,col:'#7a7a7a'},
+  {id:'ipick',name:'Железная кирка',pow:5,spd:3,price:40,col:'#d4a574'},
+  {id:'moonpick',name:'Кирка Луны',pow:7,spd:4,price:0,col:'#b0b8cc',planet:true},
+  {id:'marspick',name:'Кирка Марса',pow:9,spd:4,price:0,col:'#c0501a',planet:true},
+  {id:'sunpick',name:'Кирка Солнца',pow:11,spd:5,price:0,col:'#ffcc00',planet:true},
+];
+const WPNS=[
+  {id:'fists',name:'Fists',dmg:2,spd:1,price:0},
+  {id:'wsword',name:'Wood Sword',dmg:4,spd:1.3,price:8,col:'#bc8c4a'},
+  {id:'ssword',name:'Stone Sword',dmg:6,spd:1.5,price:20,col:'#7a7a7a'},
+  {id:'isword',name:'Iron Sword',dmg:10,spd:2,price:50,col:'#d4a574'},
+];
+const SKINS=[
+  {name:'Steve',sh:0x00aaff,pn:0x2a2a7f,sk:0xc8a07a,hr:0x4a3728},
+  {name:'Alex',sh:0x5a9e32,pn:0x6b4226,sk:0xd4a880,hr:0xc46838},
+  {name:'Knight',sh:0x888888,pn:0x555555,sk:0xc8a07a,hr:0x222222},
+  {name:'Ninja',sh:0x1a1a1a,pn:0x111111,sk:0xc8a07a,hr:0x0a0a0a},
+  {name:'King',sh:0xffd700,pn:0x8b0000,sk:0xc8a07a,hr:0x3a2010},
+  {name:'Ghost',sh:0xeeeeee,pn:0xbbbbbb,sk:0xffffff,hr:0xdddddd},
+  {name:'Creeper',sh:0x2d7a1e,pn:0x1a5a0a,sk:0x2d7a1e,hr:0x1a5a0a},
+  {name:'Ender',sh:0x1a1a2e,pn:0x0a0a1e,sk:0x1a1a2e,hr:0x8800aa},
+];
+const DI='<span style="display:inline-block;width:9px;height:9px;background:#00e5ff;transform:rotate(45deg);border-radius:1px;margin:0 1px;vertical-align:middle"></span>';
+
+// ---- World data ----
+let world; // Uint8Array WX*WY*WZ
+function wIdx(x,y,z){return x+y*WX+z*WX*WY;}
+function wGet(x,y,z){
+  if(x<0||x>=WX||y<0||y>=WY||z<0||z>=WZ)return(y<0)?STONE:AIR;
+  return world[wIdx(x,y,z)];
+}
+function wSet(x,y,z,v){
+  if(x<0||x>=WX||y<0||y>=WY||z<0||z>=WZ)return;
+  world[wIdx(x,y,z)]=v;
+  // Mark chunk dirty
+  const cx=Math.floor(x/CK),cz=Math.floor(z/CK);
+  if(chunks[cx]&&chunks[cx][cz])chunks[cx][cz].dirty=true;
+  // Also mark neighbor chunks if on edge
+  if(x%CK===0&&cx>0&&chunks[cx-1])chunks[cx-1][cz].dirty=true;
+  if(x%CK===CK-1&&cx<NCX-1&&chunks[cx+1])chunks[cx+1][cz].dirty=true;
+  if(z%CK===0&&cz>0&&chunks[cx])chunks[cx][cz-1].dirty=true;
+  if(z%CK===CK-1&&cz<NCZ-1&&chunks[cx])chunks[cx][cz+1].dirty=true;
+}
+
+// ---- Chunks ----
+let chunks; // chunks[cx][cz] = {mesh, dirty}
+
+// ---- Textures ----
+let texAtlas, texUVs;
+function initTextures(){
+  // Build a texture atlas: 16x16 tiles in a 400x16 strip (25 block types)
+  const aw=400, ah=16;
+  const ac=document.createElement('canvas');ac.width=aw;ac.height=ah;
+  const ctx=ac.getContext('2d');
+
+  function drawTile(idx, fn){
+    ctx.save();ctx.translate(idx*16,0);fn(ctx,16);ctx.restore();
+  }
+
+  // 0=grassTop, 1=grassSide, 2=dirt, 3=stone, 4=sand, 5=logSide, 6=logTop, 7=leaves
+  // 8=coal, 9=iron, 10=gold, 11=diamond, 12=planks, 13=cobble, 14=water, 15=unused
+  // Pixel-by-pixel Minecraft-style textures
+  function px(c,x,y,col){c.fillStyle=col;c.fillRect(x,y,1,1);}
+  function pxRow(c,y,cols){for(let x=0;x<cols.length;x++){c.fillStyle=cols[x];c.fillRect(x,y,1,1);}}
+
+  // 0: Grass top - green with darker/lighter patches like MC
+  drawTile(0,(c,s)=>{
+    c.fillStyle='#5a9e32';c.fillRect(0,0,s,s);
+    const gCols=['#4a8e28','#5a9e32','#6aae3a','#3a7e1a','#508e2a','#5a9830','#489028','#60a434'];
+    for(let y=0;y<16;y++)for(let x=0;x<16;x++){px(c,x,y,gCols[(x*7+y*11+x*y*3)%8]);}
+    // Darker patches
+    [[2,3],[5,7],[9,2],[12,9],[3,12],[8,14],[14,5],[0,8],[6,0],[11,11]].forEach(([dx,dy])=>{px(c,dx,dy,'#3a7e1a');});
+    // Lighter patches
+    [[4,1],[7,8],[1,5],[10,3],[13,12],[6,6],[3,10],[9,13]].forEach(([dx,dy])=>{px(c,dx,dy,'#6aae3a');});
+  });
+
+  // 1: Grass side - dirt bottom, green top edge with hanging grass
+  drawTile(1,(c,s)=>{
+    // Fill dirt base
+    c.fillStyle='#8b6b3a';c.fillRect(0,0,s,s);
+    // Dirt noise
+    const dirtCols=['#7b5b2a','#9b7b4a','#6b4b1a','#8b6b3a','#7a5a2a'];
+    for(let y=3;y<16;y++)for(let x=0;x<16;x++){px(c,x,y,dirtCols[(x*7+y*13)%5]);}
+    // Darker patches in dirt
+    [[2,7],[5,9],[10,6],[13,11],[7,13],[1,12],[9,14],[14,8]].forEach(([dx,dy])=>{px(c,dx,dy,'#6b4b1a');});
+    // Green grass top 2-3px
+    for(let x=0;x<16;x++){
+      px(c,x,0,'#5a9e32');px(c,x,1,'#4a8e28');
+      if((x+3)%4===0)px(c,x,2,'#5a9e32');
+    }
+    // Hanging grass blades
+    [1,4,6,9,11,14].forEach(x=>{px(c,x,2,'#4a8e28');});
+    [3,8,12].forEach(x=>{px(c,x,2,'#5a9e32');px(c,x,3,'#4a8e28');});
+  });
+
+  // 2: Dirt - brown with noise like MC
+  drawTile(2,(c,s)=>{
+    const dirtCols=['#8b6b3a','#7b5b2a','#9b7b4a','#6b4b1a','#8a6a3a','#7a5a2a','#9a7a4a','#6a4a1a'];
+    for(let y=0;y<16;y++)for(let x=0;x<16;x++){px(c,x,y,dirtCols[(x*3+y*7+x*y)%8]);}
+    // Darker spots
+    [[3,3],[7,1],[12,5],[2,9],[10,11],[5,14],[14,7],[1,6],[8,13]].forEach(([dx,dy])=>{px(c,dx,dy,'#5a3a0a');});
+  });
+
+  // 3: Stone - gray with cracks and variation like MC
+  drawTile(3,(c,s)=>{
+    const stoneCols=['#828282','#7a7a7a','#8a8a8a','#767676','#8e8e8e','#727272','#868686','#7e7e7e'];
+    for(let y=0;y<16;y++)for(let x=0;x<16;x++){px(c,x,y,stoneCols[(x*5+y*3+x*y*2)%8]);}
+    // Dark cracks
+    [[2,3],[3,3],[4,4],[5,4],[5,5],[10,2],[11,2],[11,3],[1,9],[2,9],[3,10],[7,11],[8,11],[8,12],[9,12],[13,6],[13,7],[14,7]].forEach(([dx,dy])=>{px(c,dx,dy,'#606060');});
+    // Highlight edges
+    [[2,2],[10,1],[1,8],[7,10],[13,5]].forEach(([dx,dy])=>{px(c,dx,dy,'#9a9a9a');});
+  });
+
+  // 4: Sand - beige/yellow noise like MC
+  drawTile(4,(c,s)=>{
+    const sandCols=['#dbc67b','#d4be74','#e2cd82','#cdb66d','#d9c479','#dfc880','#d1ba71','#e4cf84'];
+    for(let y=0;y<16;y++)for(let x=0;x<16;x++){px(c,x,y,sandCols[(x*3+y*7+x*y)%8]);}
+    [[4,2],[9,5],[2,10],[12,8],[7,13],[14,3]].forEach(([dx,dy])=>{px(c,dx,dy,'#c4a860');});
+  });
+
+  // 5: Log side - brown bark with vertical lines like MC
+  drawTile(5,(c,s)=>{
+    c.fillStyle='#6b4226';c.fillRect(0,0,s,s);
+    // Bark texture - vertical streaks
+    for(let x=0;x<16;x++)for(let y=0;y<16;y++){
+      const v=(x*13+y*3)%7;
+      if(v===0)px(c,x,y,'#5a3216');
+      else if(v===1)px(c,x,y,'#7b5236');
+      else if(v===2)px(c,x,y,'#6b4226');
+      else if(v===3)px(c,x,y,'#5e3a1e');
+      else px(c,x,y,'#6b4226');
+    }
+    // Vertical bark lines
+    [2,5,8,11,14].forEach(x=>{
+      for(let y=0;y<16;y++){if((y+x)%3!==0)px(c,x,y,'#5a3216');}
+    });
+    // Bark highlights
+    [3,6,10,13].forEach(x=>{
+      for(let y=0;y<16;y++){if((y+x)%5===0)px(c,x,y,'#7b5236');}
+    });
+  });
+
+  // 6: Log top - rings on tan background like MC
+  drawTile(6,(c,s)=>{
+    c.fillStyle='#bc9a5a';c.fillRect(0,0,s,s);
+    // Outer bark border
+    c.fillStyle='#6b4226';
+    for(let i=0;i<16;i++){px(c,i,0,'#6b4226');px(c,i,15,'#6b4226');px(c,0,i,'#6b4226');px(c,15,i,'#6b4226');}
+    for(let i=1;i<15;i++){px(c,i,1,'#7b5236');px(c,i,14,'#7b5236');px(c,1,i,'#7b5236');px(c,14,i,'#7b5236');}
+    // Growth rings
+    const cx=7.5,cy=7.5;
+    for(let y=2;y<14;y++)for(let x=2;x<14;x++){
+      const d=Math.sqrt((x-cx)**2+(y-cy)**2);
+      if(d<2)px(c,x,y,'#6b4a26');
+      else if(Math.abs(d-3)<0.6)px(c,x,y,'#a07838');
+      else if(Math.abs(d-5)<0.6)px(c,x,y,'#a07838');
+      else px(c,x,y,'#bc9a5a');
+    }
+  });
+
+  // 7: Leaves - green with gaps/variation like MC
+  drawTile(7,(c,s)=>{
+    const leafCols=['#2d7a1e','#1d6a0e','#3d8a2e','#267218','#348228','#1a5a0a','#3a8a2a','#287420'];
+    for(let y=0;y<16;y++)for(let x=0;x<16;x++){px(c,x,y,leafCols[(x*7+y*11+x*y)%8]);}
+    // Transparent-ish gaps (dark)
+    [[3,2],[7,5],[11,1],[1,8],[5,11],[13,9],[9,14],[2,13],[14,4],[6,7]].forEach(([dx,dy])=>{px(c,dx,dy,'#0a3a06');});
+  });
+
+  // 8: Coal ore - stone with black coal chunks like MC
+  drawTile(8,(c,s)=>{
+    const stoneCols=['#828282','#7a7a7a','#8a8a8a','#767676'];
+    for(let y=0;y<16;y++)for(let x=0;x<16;x++){px(c,x,y,stoneCols[(x*5+y*3)%4]);}
+    // Coal deposits - black/very dark patches
+    [[2,2,3,3],[9,3,3,3],[4,9,3,3],[10,10,3,2],[3,5,2,2],[11,6,2,3]].forEach(([rx,ry,rw,rh])=>{
+      for(let dy=0;dy<rh;dy++)for(let dx=0;dx<rw;dx++){
+        px(c,rx+dx,ry+dy,(dx+dy)%2?'#1a1a1a':'#2a2a2a');
+      }
+    });
+    // Coal highlights
+    [[3,2],[10,4],[5,10],[11,10]].forEach(([dx,dy])=>{px(c,dx,dy,'#3a3a3a');});
+  });
+
+  // 9: Iron ore - stone with tan/pink iron chunks like MC
+  drawTile(9,(c,s)=>{
+    const stoneCols=['#828282','#7a7a7a','#8a8a8a','#767676'];
+    for(let y=0;y<16;y++)for(let x=0;x<16;x++){px(c,x,y,stoneCols[(x*5+y*3)%4]);}
+    [[2,3,3,2],[10,2,2,3],[5,9,3,3],[11,11,3,2],[3,6,2,2]].forEach(([rx,ry,rw,rh])=>{
+      for(let dy=0;dy<rh;dy++)for(let dx=0;dx<rw;dx++){
+        px(c,rx+dx,ry+dy,(dx+dy)%2?'#d4a574':'#c49564');
+      }
+    });
+    [[3,3],[11,3],[6,10],[12,11]].forEach(([dx,dy])=>{px(c,dx,dy,'#e4b584');});
+  });
+
+  // 10: Gold ore - stone with yellow gold chunks like MC
+  drawTile(10,(c,s)=>{
+    const stoneCols=['#828282','#7a7a7a','#8a8a8a','#767676'];
+    for(let y=0;y<16;y++)for(let x=0;x<16;x++){px(c,x,y,stoneCols[(x*5+y*3)%4]);}
+    [[2,2,3,3],[10,3,3,2],[4,10,3,3],[11,10,2,3],[3,6,2,2]].forEach(([rx,ry,rw,rh])=>{
+      for(let dy=0;dy<rh;dy++)for(let dx=0;dx<rw;dx++){
+        px(c,rx+dx,ry+dy,(dx+dy)%2?'#ffd700':'#e8c400');
+      }
+    });
+    [[3,2],[11,3],[5,11],[12,11]].forEach(([dx,dy])=>{px(c,dx,dy,'#ffe840');});
+  });
+
+  // 11: Diamond ore - stone with cyan diamond chunks like MC
+  drawTile(11,(c,s)=>{
+    const stoneCols=['#828282','#7a7a7a','#8a8a8a','#767676'];
+    for(let y=0;y<16;y++)for(let x=0;x<16;x++){px(c,x,y,stoneCols[(x*5+y*3)%4]);}
+    [[2,3,3,2],[10,2,2,3],[5,9,3,3],[11,11,2,2],[3,6,2,2]].forEach(([rx,ry,rw,rh])=>{
+      for(let dy=0;dy<rh;dy++)for(let dx=0;dx<rw;dx++){
+        px(c,rx+dx,ry+dy,(dx+dy)%2?'#00e5ff':'#00c8e0');
+      }
+    });
+    [[3,3],[11,3],[6,10],[12,11]].forEach(([dx,dy])=>{px(c,dx,dy,'#7fffff');});
+  });
+
+  // 12: Planks - oak planks with horizontal lines like MC
+  drawTile(12,(c,s)=>{
+    c.fillStyle='#bc8c4a';c.fillRect(0,0,s,s);
+    // Plank boards - 4 horizontal planks
+    for(let py=0;py<4;py++){
+      const yy=py*4;
+      const offset=py%2?3:0;
+      for(let x=0;x<16;x++)for(let y=yy;y<yy+4;y++){
+        const v=(x+offset+y*3)%5;
+        if(v===0)px(c,x,y,'#a67838');
+        else if(v===1)px(c,x,y,'#c49852');
+        else px(c,x,y,'#bc8c4a');
+      }
+      // Divider line between planks
+      if(py<3)for(let x=0;x<16;x++){px(c,x,yy+3,'#9a6c30');}
+      // Vertical board separation
+      const vx=(py%2)?8:0;
+      if(vx>0)for(let y=yy;y<yy+4;y++){px(c,vx,y,'#9a6c30');}
+    }
+  });
+
+  // 13: Cobblestone - irregular gray stones like MC
+  drawTile(13,(c,s)=>{
+    c.fillStyle='#7a7a7a';c.fillRect(0,0,s,s);
+    // Stone blocks
+    const stones=[
+      [0,0,5,4,'#8a8a8a'],[5,0,5,3,'#7a7a7a'],[10,0,6,4,'#8e8e8e'],
+      [0,4,4,4,'#767676'],[4,3,5,4,'#848484'],[9,4,4,3,'#7e7e7e'],[13,4,3,4,'#8a8a8a'],
+      [0,8,6,4,'#828282'],[6,7,5,4,'#767676'],[11,7,5,5,'#8a8a8a'],
+      [0,12,4,4,'#8e8e8e'],[4,11,5,5,'#7a7a7a'],[9,12,4,4,'#848484'],[13,11,3,5,'#767676']
+    ];
+    stones.forEach(([rx,ry,rw,rh,col])=>{c.fillStyle=col;c.fillRect(rx,ry,rw,rh);});
+    // Dark gaps/mortar between stones
+    [[0,4,16],[0,8,16],[0,12,16],[5,0,1],[10,0,1],[4,4,1],[9,4,1],[13,4,1],[6,8,1],[11,8,1],[4,12,1],[9,12,1],[13,12,1]].forEach(([x,y,w])=>{
+      if(w>1)for(let i=0;i<16;i++)px(c,i,y,'#5a5a5a');
+      else for(let dy=0;dy<4;dy++)px(c,x,y+dy,'#5a5a5a');
+    });
+  });
+
+  // 14: Water - blue with lighter streaks
+  drawTile(14,(c,s)=>{
+    const waterCols=['#2a6fd4','#2565c8','#3075da','#2060c0','#2870d0','#3580e0'];
+    for(let y=0;y<16;y++)for(let x=0;x<16;x++){px(c,x,y,waterCols[(x*3+y*7)%6]);}
+    [[3,4],[8,2],[13,7],[5,11],[10,14],[1,9]].forEach(([dx,dy])=>{px(c,dx,dy,'#4090f0');px(c,dx+1,dy,'#4090f0');});
+  });
+
+  // 15: Moon rock - gray-blue with craters
+  drawTile(15,(c,s)=>{
+    const mc=['#9aa4bc','#a0aac0','#8899b0','#b0bace','#909ab8'];
+    for(let y=0;y<16;y++)for(let x=0;x<16;x++){px(c,x,y,mc[(x*5+y*7)%5]);}
+    [[3,3,2],[10,6,2],[6,12,3],[13,3,2],[2,10,1]].forEach(([cx,cy,r])=>{
+      for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(dx*dx+dy*dy<=r*r)px(c,cx+dx,cy+dy,'#6677aa');}
+    });
+  });
+  // 16: Moon boom - red-pink glowing
+  drawTile(16,(c,s)=>{
+    for(let y=0;y<16;y++)for(let x=0;x<16;x++){const v=(x*3+y*7)%4;px(c,x,y,['#cc2244','#ee3355','#aa1133','#dd2244'][v]);}
+    [[4,4],[8,8],[12,4],[4,12],[10,10]].forEach(([dx,dy])=>{px(c,dx,dy,'#ff8899');});
+  });
+  // 17: Mars rock - deep red-orange
+  drawTile(17,(c,s)=>{
+    const mc=['#b04010','#c05020','#a03010','#d06030','#983010'];
+    for(let y=0;y<16;y++)for(let x=0;x<16;x++){px(c,x,y,mc[(x*7+y*3+x*y)%5]);}
+    [[2,4],[8,2],[13,8],[5,13],[11,11]].forEach(([dx,dy])=>{px(c,dx,dy,'#602000');});
+  });
+  // 18: Mars boom - bright orange-red
+  drawTile(18,(c,s)=>{
+    for(let y=0;y<16;y++)for(let x=0;x<16;x++){const v=(x*5+y*3)%3;px(c,x,y,['#ff2200','#ee3300','#cc1100'][v]);}
+    [[5,5],[11,5],[8,11],[3,11],[13,13]].forEach(([dx,dy])=>{px(c,dx,dy,'#ff8844');});
+  });
+  // 19: Sun rock - bright yellow-gold
+  drawTile(19,(c,s)=>{
+    const sc=['#ddaa00','#eecc00','#cc9900','#ffdd00','#ccbb00'];
+    for(let y=0;y<16;y++)for(let x=0;x<16;x++){px(c,x,y,sc[(x*3+y*11)%5]);}
+    [[4,4],[8,4],[4,12],[12,8],[10,12]].forEach(([dx,dy])=>{px(c,dx,dy,'#ff9900');});
+  });
+  // 20: Sun boom - intense white-orange
+  drawTile(20,(c,s)=>{
+    for(let y=0;y<16;y++)for(let x=0;x<16;x++){const v=(x*7+y*5)%3;px(c,x,y,['#ff4400','#ff6600','#ff2200'][v]);}
+    [[4,8],[8,4],[12,8],[8,12],[8,8]].forEach(([dx,dy])=>{px(c,dx,dy,'#ffee88');});
+  });
+  // 21: Moon dirt
+  drawTile(21,(c,s)=>{
+    for(let y=0;y<16;y++)for(let x=0;x<16;x++){const v=(x*7+y*11)%4;px(c,x,y,['#7788aa','#6677aa','#8899bb','#667799'][v]);}
+  });
+  // 22: Mars dirt
+  drawTile(22,(c,s)=>{
+    for(let y=0;y<16;y++)for(let x=0;x<16;x++){const v=(x*5+y*9)%4;px(c,x,y,['#7a2a10','#8a3a18','#6a2008','#9a4020'][v]);}
+  });
+  // 23: Sun dirt
+  drawTile(23,(c,s)=>{
+    for(let y=0;y<16;y++)for(let x=0;x<16;x++){const v=(x*9+y*5)%4;px(c,x,y,['#cc6600','#dd7700','#bb5500','#ee8800'][v]);}
+  });
+
+  texAtlas=new THREE.CanvasTexture(ac);
+  texAtlas.magFilter=THREE.NearestFilter;
+  texAtlas.minFilter=THREE.NearestFilter;
+  texAtlas.wrapS=THREE.ClampToEdgeWrapping;
+  texAtlas.wrapT=THREE.ClampToEdgeWrapping;
+
+  texUVs={};
+  texUVs[GRASS]=[0,1,2];
+  texUVs[DIRT]=[2,2,2];
+  texUVs[STONE]=[3,3,3];
+  texUVs[SAND]=[4,4,4];
+  texUVs[LOG]=[6,5,6];
+  texUVs[LEAVES]=[7,7,7];
+  texUVs[COAL]=[8,8,8];
+  texUVs[IRON]=[9,9,9];
+  texUVs[GOLD]=[10,10,10];
+  texUVs[DIAMOND]=[11,11,11];
+  texUVs[PLANKS]=[12,12,12];
+  texUVs[COBBLE]=[13,13,13];
+  texUVs[WATER]=[14,14,14];
+  texUVs[MOON_ROCK]=[15,15,15];
+  texUVs[MOON_BOOM]=[16,16,16];
+  texUVs[MARS_ROCK]=[17,17,17];
+  texUVs[MARS_BOOM]=[18,18,18];
+  texUVs[SUN_ROCK]=[19,19,19];
+  texUVs[SUN_BOOM]=[20,20,20];
+  texUVs[MOON_DIRT]=[21,21,21];
+  texUVs[MARS_DIRT]=[22,22,22];
+  texUVs[SUN_DIRT]=[23,23,23];
+  // 24: Obsidian - dark purple base, rainbow shimmer
+  drawTile(24,(c,s)=>{
+    for(let y=0;y<16;y++)for(let x=0;x<16;x++){
+      const v=(x*5+y*7)%8;
+      const base=['#1a0033','#220044','#1e003a','#260050','#180030','#2a0055','#1c0038','#240048'][v];
+      px(c,x,y,base);
+    }
+    // Rainbow shimmer spots
+    const rainbow=['#ff0000','#ff8800','#ffff00','#00ff00','#0088ff','#8800ff','#ff00ff','#00ffff'];
+    [[2,3],[5,1],[9,4],[13,2],[1,8],[7,7],[11,10],[3,13],[14,6],[8,13],[6,4],[12,9]].forEach(([dx,dy],i)=>{
+      px(c,dx,dy,rainbow[i%8]);
+      if(dx+1<16)px(c,dx+1,dy,rainbow[(i+1)%8]);
+    });
+  });
+  texUVs[OBSIDIAN]=[24,24,24];
+}
+
+// ---- Build chunk mesh ----
+const ATLAS_TILES=25; // total tiles in atlas
+function buildChunkMesh(cx,cz){
+  const verts=[],uvs=[],normals=[];
+  const x0=cx*CK, z0=cz*CK;
+  const tw=1/ATLAS_TILES;
+
+  for(let x=x0;x<x0+CK;x++) for(let z=z0;z<z0+CK;z++) for(let y=0;y<WY;y++){
+    const b=wGet(x,y,z);
+    if(b===AIR)continue;
+    const uv=texUVs[b];if(!uv)continue;
+
+    // Check 6 faces - передаём координату БЛОКА (не грани)
+    if(wGet(x,y+1,z)===AIR) addFace(verts,uvs,normals,x,y,z,0,uv[0]*tw,tw);
+    if(wGet(x,y-1,z)===AIR) addFace(verts,uvs,normals,x,y,z,1,uv[2]*tw,tw);
+    if(wGet(x+1,y,z)===AIR) addFace(verts,uvs,normals,x,y,z,2,uv[1]*tw,tw);
+    if(wGet(x-1,y,z)===AIR) addFace(verts,uvs,normals,x,y,z,3,uv[1]*tw,tw);
+    if(wGet(x,y,z+1)===AIR) addFace(verts,uvs,normals,x,y,z,4,uv[1]*tw,tw);
+    if(wGet(x,y,z-1)===AIR) addFace(verts,uvs,normals,x,y,z,5,uv[1]*tw,tw);
+  }
+
+  if(verts.length===0)return null;
+
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
+  geo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+  geo.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));
+
+  const mat=new THREE.MeshLambertMaterial({map:texAtlas,transparent:false,alphaTest:0,depthWrite:true,depthTest:true,side:THREE.DoubleSide});
+  const mesh=new THREE.Mesh(geo,mat);
+  return mesh;
+}
+
+// addFace: x,y,z = блок координата (не грань!)
+// pad = небольшой отступ внутрь UV чтобы не было bleeding между тайлами
+function addFace(v,uv,n,bx,by,bz,face,u0,tw){
+  const pad=0.5/400; // 0.5px из 400px ширины атласа
+  const ua=u0+pad;
+  const ub=u0+tw-pad;
+  const va=pad;       // 0.5px из 16px высоты атласа
+  const vb=1-pad;
+  const x=bx,y=by,z=bz;
+  switch(face){
+    case 0: // +Y top
+      v.push(x,y+1,z,  x+1,y+1,z,  x+1,y+1,z+1,
+             x,y+1,z,  x+1,y+1,z+1, x,y+1,z+1);
+      uv.push(ua,va, ub,va, ub,vb,  ua,va, ub,vb, ua,vb);
+      for(let i=0;i<6;i++)n.push(0,1,0);break;
+    case 1: // -Y bottom
+      v.push(x,y,z+1,  x+1,y,z+1,  x+1,y,z,
+             x,y,z+1,  x+1,y,z,    x,y,z);
+      uv.push(ua,va, ub,va, ub,vb,  ua,va, ub,vb, ua,vb);
+      for(let i=0;i<6;i++)n.push(0,-1,0);break;
+    case 2: // +X right
+      v.push(x+1,y,z+1,  x+1,y+1,z+1,  x+1,y+1,z,
+             x+1,y,z+1,  x+1,y+1,z,    x+1,y,z);
+      uv.push(ua,va, ua,vb, ub,vb,  ua,va, ub,vb, ub,va);
+      for(let i=0;i<6;i++)n.push(1,0,0);break;
+    case 3: // -X left
+      v.push(x,y,z,  x,y+1,z,  x,y+1,z+1,
+             x,y,z,  x,y+1,z+1, x,y,z+1);
+      uv.push(ua,va, ua,vb, ub,vb,  ua,va, ub,vb, ub,va);
+      for(let i=0;i<6;i++)n.push(-1,0,0);break;
+    case 4: // +Z front
+      v.push(x,y,z+1,  x,y+1,z+1,  x+1,y+1,z+1,
+             x,y,z+1,  x+1,y+1,z+1, x+1,y,z+1);
+      uv.push(ua,va, ua,vb, ub,vb,  ua,va, ub,vb, ub,va);
+      for(let i=0;i<6;i++)n.push(0,0,1);break;
+    case 5: // -Z back
+      v.push(x+1,y,z,  x+1,y+1,z,  x,y+1,z,
+             x+1,y,z,  x,y+1,z,    x,y,z);
+      uv.push(ua,va, ua,vb, ub,vb,  ua,va, ub,vb, ub,va);
+      for(let i=0;i<6;i++)n.push(0,0,-1);break;
+  }
+}
+
+function initChunks(){
+  chunks=[];
+  for(let cx=0;cx<NCX;cx++){
+    chunks[cx]=[];
+    for(let cz=0;cz<NCZ;cz++){
+      chunks[cx][cz]={mesh:null,dirty:true};
+    }
+  }
+}
+
+function updateChunks(){
+  for(let cx=0;cx<NCX;cx++) for(let cz=0;cz<NCZ;cz++){
+    const ch=chunks[cx][cz];
+    if(!ch.dirty)continue;
+    ch.dirty=false;
+    if(ch.mesh){scene.remove(ch.mesh);ch.mesh.geometry.dispose();}
+    ch.mesh=buildChunkMesh(cx,cz);
+    if(ch.mesh)scene.add(ch.mesh);
+  }
+}
+
+// ---- Simple noise for terrain ----
+function noise2d(x,z,scale,seed){
+  const xi=Math.floor(x/scale),zi=Math.floor(z/scale);
+  const xf=(x/scale)-xi,zf=(z/scale)-zi;
+  function rnd(a,b){const n=((a*374761+b*1376313+seed*99991)%100000+100000)%100000;return n/100000;}
+  const v00=rnd(xi,zi),v10=rnd(xi+1,zi),v01=rnd(xi,zi+1),v11=rnd(xi+1,zi+1);
+  const sx=xf*xf*(3-2*xf),sz=zf*zf*(3-2*zf);
+  return v00*(1-sx)*(1-sz)+v10*sx*(1-sz)+v01*(1-sx)*sz+v11*sx*sz;
+}
+function getHeight(x,z){
+  // Более плавный ландшафт - меньше резких обрывов
+  const h=4+noise2d(x,z,18,31337)*3+noise2d(x,z,9,55555)*1.5;
+  return Math.min(Math.round(h),WY-3);
+}
+
+// ---- World Generation ----
+let heightMap=null;
+function genWorld(){
+  world=new Uint8Array(WX*WY*WZ);
+  heightMap=new Int32Array(WX*WZ);
+
+  for(let x=0;x<WX;x++) for(let z=0;z<WZ;z++){
+    heightMap[x+z*WX]=Math.min(getHeight(x,z),WY-3);
+  }
+
+  for(let x=0;x<WX;x++) for(let z=0;z<WZ;z++){
+    const sy=heightMap[x+z*WX];
+    const wx=x-HWX,wz=z-HWZ;
+    const biome=getBiome(wx,wz);
+
+    if(biome==='sand') world[wIdx(x,sy,z)]=SAND;
+    else if(biome==='stone') world[wIdx(x,sy,z)]=STONE;
+    else world[wIdx(x,sy,z)]=GRASS;
+
+    if(sy-1>=0) world[wIdx(x,sy-1,z)]=DIRT;
+    if(sy-2>=0) world[wIdx(x,sy-2,z)]=DIRT;
+    for(let y=0;y<=sy-3;y++) world[wIdx(x,y,z)]=STONE;
+  }
+
+  placeOres(COAL,120,0,7);
+  placeOres(IRON,70,0,6);
+  placeOres(GOLD,35,0,4);
+  placeOres(DIAMOND,8,0,2);   // алмазы редкие
+  placeOres(OBSIDIAN,5,0,1);  // обсидиан очень редкий, только на дне
+
+  for(let i=0;i<40;i++){
+    const x=4+Math.floor(Math.random()*(WX-8));
+    const z=4+Math.floor(Math.random()*(WZ-8));
+    const wx=x-HWX,wz=z-HWZ;
+    const b=getBiome(wx,wz);
+    if(b==='grass'||b==='forest'){
+      if(Math.abs(wx-15)<12&&Math.abs(wz+15)<12)continue;
+      genTree(x,heightMap[x+z*WX]+1,z);
+    }
+  }
+
+  const vx=HWX+15,vz=HWZ-15;
+  const vsy=heightMap[Math.min(vx,WX-1)+Math.min(vz,WZ-1)*WX];
+  genVillage(vx,vsy,vz);
+
+  const mx=HWX-8,mz=HWZ+5;
+  const msy=heightMap[Math.min(mx,WX-1)+Math.min(mz,WZ-1)*WX];
+  genMine(mx,msy,mz);
+}
+
+function getBiome(wx,wz){
+  const nx=wx/WX,nz=wz/WZ;
+  if(nx>.15&&nz>.15)return'sand';
+  if(nx<-.15&&nz<-.15)return'stone';
+  if(nx<-.05&&nz>.05)return'forest';
+  return'grass';
+}
+
+function placeOres(type,count,minY,maxY){
+  for(let i=0;i<count;i++){
+    const x=1+Math.floor(Math.random()*(WX-2));
+    const z=1+Math.floor(Math.random()*(WZ-2));
+    const y=minY+Math.floor(Math.random()*(maxY-minY+1));
+    if(wGet(x,y,z)===STONE) world[wIdx(x,y,z)]=type;
+  }
+}
+
+function genTree(x,y,z){
+  const h=3+Math.floor(Math.random()*2);
+  for(let i=0;i<h;i++) world[wIdx(x,y+i,z)]=LOG;
+  for(let lx=-2;lx<=2;lx++) for(let ly=-1;ly<=1;ly++) for(let lz=-2;lz<=2;lz++){
+    if(Math.abs(lx)+Math.abs(ly)+Math.abs(lz)>3)continue;
+    if(lx===0&&lz===0&&ly<=0)continue;
+    const bx=x+lx,by=y+h+ly,bz=z+lz;
+    if(bx>=0&&bx<WX&&by>=0&&by<WY&&bz>=0&&bz<WZ&&wGet(bx,by,bz)===AIR)
+      world[wIdx(bx,by,bz)]=LEAVES;
+  }
+}
+
+function genVillage(vx,vy,vz){
+  // Main road (cobble path, 2 wide, N-S)
+  for(let z=-8;z<=8;z++)for(let x=-1;x<=0;x++){
+    const bx=vx+x,bz=vz+z;
+    if(bx>=0&&bx<WX&&bz>=0&&bz<WZ)world[wIdx(bx,vy,bz)]=COBBLE;
+  }
+  // Cross road (E-W)
+  for(let x=-8;x<=8;x++)for(let z=-1;z<=0;z++){
+    const bx=vx+x,bz=vz+z;
+    if(bx>=0&&bx<WX&&bz>=0&&bz<WZ)world[wIdx(bx,vy,bz)]=COBBLE;
+  }
+  // Side paths to houses
+  [[-3,-3],[-3,4],[4,-3],[4,4]].forEach(([dx,dz])=>{
+    for(let i=0;i<2;i++){
+      const bx=vx+dx+i,bz=vz+dz;
+      if(bx>=0&&bx<WX&&bz>=0&&bz<WZ)world[wIdx(bx,vy,bz)]=COBBLE;
+    }
+  });
+
+  // Houses around the crossroad
+  genHouse(vx-5,vy+1,vz-5,3,3,3,PLANKS,COBBLE,1);  // small house
+  genHouse(vx+3,vy+1,vz-5,4,3,3,PLANKS,COBBLE,0);   // medium house
+  genHouse(vx-6,vy+1,vz+3,3,4,4,LOG,COBBLE,2);       // tall house (library)
+  genHouse(vx+3,vy+1,vz+3,5,3,3,COBBLE,STONE,3);     // blacksmith
+
+  // Well in center
+  const wx=vx,wz2=vz;
+  for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){
+    if(Math.abs(dx)===1||Math.abs(dz)===1){
+      world[wIdx(wx+dx,vy+1,wz2+dz)]=COBBLE;
+    } else {
+      world[wIdx(wx,vy,wz2)]=WATER;
+      world[wIdx(wx,vy-1,wz2)]=WATER;
+    }
+  }
+  // Well posts and roof
+  [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([dx,dz])=>{
+    world[wIdx(wx+dx,vy+2,wz2+dz)]=LOG;
+    world[wIdx(wx+dx,vy+3,wz2+dz)]=LOG;
+  });
+  for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){
+    world[wIdx(wx+dx,vy+4,wz2+dz)]=PLANKS;
+  }
+
+  // Lamp posts along road
+  [[vx-1,vz-5],[vx,vz+5],[vx-5,vz],[vx+5,vz]].forEach(([lx,lz])=>{
+    if(lx>=0&&lx<WX&&lz>=0&&lz<WZ){
+      for(let h=1;h<=3;h++)world[wIdx(lx,vy+h,lz)]=LOG;
+    }
+  });
+
+  // === БАШНЯ в деревне ===
+  const tx=vx+8,tz=vz+8;
+  // Стены башни 4x4, высота 8
+  for(let dy=0;dy<8;dy++){
+    for(let dx=-2;dx<=2;dx++) for(let dz=-2;dz<=2;dz++){
+      const isEdge=Math.abs(dx)===2||Math.abs(dz)===2;
+      if(!isEdge)continue;
+      if(tx+dx<0||tx+dx>=WX||tz+dz<0||tz+dz>=WZ)continue;
+      if(vy+1+dy>=WY)continue;
+      // Дверь снизу
+      if(dy<2&&dx===0&&dz===-2)continue;
+      world[wIdx(tx+dx,vy+1+dy,tz+dz)]=COBBLE;
+    }
+  }
+  // Крыша башни
+  for(let dx=-2;dx<=2;dx++) for(let dz=-2;dz<=2;dz++){
+    if(tx+dx>=0&&tx+dx<WX&&tz+dz>=0&&tz+dz<WZ&&vy+9<WY)
+      world[wIdx(tx+dx,vy+9,tz+dz)]=PLANKS;
+  }
+  // Сундук внутри башни (просто золотой блок - означает сундук)
+  if(tx>=0&&tx<WX&&tz>=0&&tz<WZ&&vy+1<WY)
+    world[wIdx(tx,vy+1,tz)]=GOLD;
+  // Зубцы на крыше
+  [[-2,-2],[0,-2],[2,-2],[-2,0],[2,0],[-2,2],[0,2],[2,2]].forEach(([dx,dz])=>{
+    if(tx+dx>=0&&tx+dx<WX&&tz+dz>=0&&tz+dz<WZ&&vy+10<WY)
+      world[wIdx(tx+dx,vy+10,tz+dz)]=COBBLE;
+  });
+}
+
+function genHouse(x,y,z,w,h,d,wallB,roofB,doorSide){
+  // w,h,d = interior width, height, depth
+  for(let dx=-1;dx<=w;dx++)for(let dz=-1;dz<=d;dz++){
+    if(x+dx<0||x+dx>=WX||z+dz<0||z+dz>=WZ)continue;
+    // Floor
+    world[wIdx(x+dx,y-1,z+dz)]=PLANKS;
+    // Walls
+    for(let hy=0;hy<h;hy++){
+      if(y+hy>=WY)continue;
+      const isEdge=dx===-1||dx===w||dz===-1||dz===d;
+      if(isEdge){
+        // Door opening (2 blocks tall)
+        const isDoor=(doorSide===0&&dz===-1&&dx===Math.floor(w/2))||
+                     (doorSide===1&&dx===w&&dz===Math.floor(d/2))||
+                     (doorSide===2&&dz===d&&dx===Math.floor(w/2))||
+                     (doorSide===3&&dx===-1&&dz===Math.floor(d/2));
+        if(isDoor&&hy<2){continue;} // door hole
+        // Windows (1 block hole at height 1)
+        const isWindow=hy===1&&(
+          (dx===-1&&dz>0&&dz<d-1&&dz%2===1)||
+          (dx===w&&dz>0&&dz<d-1&&dz%2===1)||
+          (dz===-1&&dx>0&&dx<w-1&&dx%2===1)||
+          (dz===d&&dx>0&&dx<w-1&&dx%2===1)
+        );
+        if(isWindow){continue;} // window hole
+        world[wIdx(x+dx,y+hy,z+dz)]=wallB;
+      }
+    }
+    // Roof - stepped (triangle)
+    if(x+dx>=0&&x+dx<WX&&z+dz>=0&&z+dz<WZ){
+      for(let ry=0;ry<=Math.ceil(w/2);ry++){
+        if(y+h+ry>=WY)continue;
+        if(dx>=-1+ry&&dx<=w-ry&&dz>=-1&&dz<=d){
+          if(dx===-1+ry||dx===w-ry||ry===Math.ceil(w/2))
+            world[wIdx(x+dx,y+h+ry,z+dz)]=roofB;
+        }
+      }
+    }
+  }
+}
+
+// ---- Mine shaft (большая) ----
+function genMine(mx,my,mz){
+  function ms(x,y,z,v){if(x>=0&&x<WX&&y>=0&&y<WY&&z>=0&&z<WZ)world[wIdx(x,y,z)]=v;}
+  function mc(x,y,z){return(x>=0&&x<WX&&y>=0&&y<WY&&z>=0&&z<WZ)?world[wIdx(x,y,z)]:STONE;}
+
+  // === КРАСИВЫЙ ВХОД - арка из кобла ===
+  // Платформа у входа
+  for(let dx=-3;dx<=3;dx++) for(let dz=-3;dz<=0;dz++) ms(mx+dx,my,mz+dz,COBBLE);
+  // Арка (2 столба + перекладина)
+  for(let h=1;h<=4;h++){ms(mx-2,my+h,mz,COBBLE);ms(mx+2,my+h,mz,COBBLE);}
+  for(let dx=-2;dx<=2;dx++) ms(mx+dx,my+4,mz,COBBLE);
+  // Знак над входом (LOG перекладина)
+  for(let dx=-1;dx<=1;dx++) ms(mx+dx,my+5,mz,LOG);
+  // Фонари на столбах
+  ms(mx-2,my+3,mz-1,GOLD);ms(mx+2,my+3,mz-1,GOLD);
+
+  // === ШАХТА ВНИЗ - 5x5 ===
+  for(let dx=-2;dx<=2;dx++) for(let dz=-1;dz<=1;dz++){
+    for(let y=my;y>=1;y--){
+      if(dx===-2||dx===2){
+        // Стены с лестницами
+        if(dx===-2&&dz===0) ms(mx+dx,y,mz+dz,y%2===0?COBBLE:AIR);
+        else ms(mx+dx,y,mz+dz,COBBLE);
+      } else {
+        ms(mx+dx,y,mz+dz,AIR);
+      }
+    }
+  }
+  // Поперечные балки при спуске каждые 4 блока
+  for(let y=my-2;y>=2;y-=4){
+    for(let dx=-2;dx<=2;dx++) ms(mx+dx,y,mz,PLANKS);
+    ms(mx-2,y,mz,LOG);ms(mx+2,y,mz,LOG);
+  }
+
+  // === ГЛАВНЫЙ ТУННЕЛЬ (длина 24) ===
+  for(let tz=0;tz<24;tz++){
+    for(let dx=-2;dx<=2;dx++){
+      ms(mx+dx,1,mz+tz,AIR);
+      ms(mx+dx,2,mz+tz,AIR);
+      ms(mx+dx,3,mz+tz,AIR);
+    }
+    // Балки каждые 4
+    if(tz%4===0&&tz>0){
+      for(let dy=1;dy<=3;dy++){ms(mx-2,dy,mz+tz,LOG);ms(mx+2,dy,mz+tz,LOG);}
+      for(let dx=-2;dx<=2;dx++) ms(mx+dx,4,mz+tz,PLANKS);
+    }
+  }
+
+  // === БОКОВЫЕ ТУННЕЛИ (3 штуки) ===
+  [6,12,18].forEach(tz=>{
+    // Левый туннель
+    for(let dx=0;dx<8;dx++){
+      ms(mx-2-dx,1,mz+tz,AIR);ms(mx-2-dx,2,mz+tz,AIR);ms(mx-2-dx,3,mz+tz,AIR);
+    }
+    // Правый туннель
+    for(let dx=0;dx<8;dx++){
+      ms(mx+2+dx,1,mz+tz,AIR);ms(mx+2+dx,2,mz+tz,AIR);ms(mx+2+dx,3,mz+tz,AIR);
+    }
+  });
+
+  // === РУДЫ В СТЕНАХ ===
+  const oreTypes=[COAL,COAL,COAL,IRON,IRON,GOLD,DIAMOND,OBSIDIAN];
+  for(let i=0;i<50;i++){
+    const tz=Math.floor(Math.random()*22);
+    const side=Math.random()<.5?-3:3;
+    const dy=1+Math.floor(Math.random()*3);
+    const bx=mx+side,bz=mz+tz;
+    if(bx>=0&&bx<WX&&bz>=0&&bz<WZ&&mc(bx,dy,bz)===STONE){
+      const ore=oreTypes[Math.floor(Math.random()*oreTypes.length)];
+      world[wIdx(bx,dy,bz)]=ore;
+    }
+  }
+  // Обсидиан в самом конце
+  for(let dx=-1;dx<=1;dx++) for(let dy=1;dy<=2;dy++) ms(mx+dx,dy,mz+23,OBSIDIAN);
+}
+
+// ---- Scene globals ----
+let scene,camera,renderer,clock;
+let player,pGroup;
+let K={};
+let vel={x:0,y:0,z:0},onG=false;
+let camM='third',caX=0,caY=.3;
+let enemies=[],projs=[],villagers=[];
+let dTime,dCount=1;
+let sL,aL,sunM,moonM;
+let mTgt=null,mProg=0,aCD=0,mTO;
+const SURFY=4; // surface Y (legacy, используем heightMap)
+function getSurfy(x,z){
+  if(!heightMap)return 4;
+  const bx=Math.max(0,Math.min(WX-1,Math.floor(x)));
+  const bz=Math.max(0,Math.min(WZ-1,Math.floor(z)));
+  return heightMap[bx+bz*WX];
+}
+
+let G={hp:10,mhp:10,dia:0,inv:{},tools:['hands'],wpns:['fists'],
+  hb:['hands','fists',null,null,null,null,null,null,null],
+  sl:0,ski:0,osk:[0],pau:false,ivo:false,tro:false,dead:false,
+  hasCar:false,inCar:false,hasRocket:false,won:false,
+  planet:'earth', // earth / moon / mars / sun
+  moonUnlocked:false,marsUnlocked:false,sunUnlocked:false,
+  rocketLevel:0 // 0=none,1=moon,2=mars,3=sun
+};
+let carMesh=null,rocketMesh=null;
+// Планетные сцены
+let planetScene=null,planetCamera=null,planetWorld=null,planetChunks=null,inPlanet=false;
+let planetTrader=null;
+
+// =====================
+function init(){
+  initTextures();
+  scene=new THREE.Scene();
+  scene.background=new THREE.Color(0x87ceeb);
+  scene.fog=new THREE.Fog(0x87ceeb,120,200);
+  camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,300);
+  renderer=new THREE.WebGLRenderer({antialias:false}); // no AA for speed
+  renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+  renderer.setSize(innerWidth,innerHeight);
+  renderer.shadowMap.enabled=false; // shadows off for performance
+  document.body.appendChild(renderer.domElement);
+  clock=new THREE.Clock();
+
+  aL=new THREE.AmbientLight(0xffffff,.55);scene.add(aL);
+  sL=new THREE.DirectionalLight(0xffffff,.75);sL.position.set(40,60,40);scene.add(sL);
+
+  sunM=new THREE.Mesh(new THREE.SphereGeometry(2,6,6),new THREE.MeshBasicMaterial({color:0xffee58}));scene.add(sunM);
+  moonM=new THREE.Mesh(new THREE.SphereGeometry(1.5,6,6),new THREE.MeshBasicMaterial({color:0xddeeff}));scene.add(moonM);
+
+  // Water/ocean around edges (well below world)
+  const waterPlane=new THREE.Mesh(
+    new THREE.PlaneGeometry(WX+80,WZ+80),
+    new THREE.MeshLambertMaterial({color:0x2196f3,transparent:true,opacity:0.6})
+  );
+  waterPlane.rotation.x=-Math.PI/2;
+  waterPlane.position.set(WX/2,0.5,WZ/2);
+  scene.add(waterPlane);
+
+  dTime=DAYLEN*.25;
+
+  genWorld();
+  initChunks();
+  updateChunks();
+
+  mkPlayer();
+  mkVillagers();
+
+  document.addEventListener('keydown',kd);
+  document.addEventListener('keyup',e=>K[e.code]=false);
+  document.addEventListener('mousedown',md);
+  document.addEventListener('mouseup',()=>{mTgt=null;mProg=0;$('mbw').style.display='none';});
+  document.addEventListener('mousemove',mm);
+  document.addEventListener('contextmenu',e=>e.preventDefault());
+  window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+
+  uHUD();animate();
+
+  // === EASTER EGGS ===
+  // 1. Rainbow sheep - rare colorful block on map
+  const rx=Math.floor(Math.random()*(WX-4))+2;
+  const rz=Math.floor(Math.random()*(WZ-4))+2;
+  const rainbowSheep=new THREE.Group();
+  rainbowSheep.add(mb(0,.4,0,.8,.6,.5,0xffffff)); // body
+  rainbowSheep.add(mb(0,.65,.35,.35,.35,.35,0xeeeeee)); // head
+  rainbowSheep.add(mb(-.08,.7,.52,.06,.06,.04,0x111)); // eyes
+  rainbowSheep.add(mb(.08,.7,.52,.06,.06,.04,0x111));
+  rainbowSheep.add(mb(-.25,.1,.15,.12,.25,.12,0xdddddd)); // legs
+  rainbowSheep.add(mb(.25,.1,.15,.12,.25,.12,0xdddddd));
+  rainbowSheep.add(mb(-.25,.1,-.15,.12,.25,.12,0xdddddd));
+  rainbowSheep.add(mb(.25,.1,-.15,.12,.25,.12,0xdddddd));
+  rainbowSheep.position.set(rx+.5,SURFY+1,rz+.5);
+  scene.add(rainbowSheep);
+  // Rainbow animation
+  let sheepHue=0;
+  setInterval(()=>{
+    sheepHue=(sheepHue+2)%360;
+    const c=new THREE.Color(`hsl(${sheepHue},80%,60%)`);
+    rainbowSheep.children[0].material.color=c;
+  },100);
+  // Click near sheep = bonus diamonds
+  window._sheep={x:rx+.5,z:rz+.5,found:false};
+
+  // 2. Herobrine sighting at night (rare)
+  window._herobrineTimer=0;
+  window._herobrineMesh=null;
+
+  // 3. Secret underground room with gold
+  const sx=Math.floor(WX/2)+5, sz=Math.floor(WZ/2)+5;
+  for(let dx=-1;dx<=1;dx++) for(let dz=-1;dz<=1;dz++) for(let dy=0;dy<=2;dy++){
+    wSet(sx+dx,1+dy,sz+dz,AIR); // hollow out room
+  }
+  wSet(sx,1,sz,GOLD); // gold block in secret room
+  wSet(sx-1,1,sz,GOLD);
+  wSet(sx+1,1,sz,GOLD);
+  // Sign marker on surface (cobble X pattern)
+  wSet(sx,SURFY,sz,COBBLE);
+  wSet(sx-1,SURFY,sz-1,COBBLE);
+  wSet(sx+1,SURFY,sz+1,COBBLE);
+  wSet(sx-1,SURFY,sz+1,COBBLE);
+  wSet(sx+1,SURFY,sz-1,COBBLE);
+
+  // Mark chunks dirty after easter egg changes
+  for(let cx=0;cx<NCX;cx++) for(let cz=0;cz<NCZ;cz++) chunks[cx][cz].dirty=true;
+}
+
+function $(id){return document.getElementById(id);}
+
+// Easter egg updates in game loop
+function updateEasterEggs(dt){
+  // Rainbow sheep - check if player is near
+  if(window._sheep&&!window._sheep.found){
+    const dx=player.x-window._sheep.x, dz=player.z-window._sheep.z;
+    if(Math.sqrt(dx*dx+dz*dz)<2&&(K['KeyC']||K['KeyX'])){
+      window._sheep.found=true;
+      G.dia+=10;
+      sMsg('Rainbow sheep! +10 diamonds!');
+      uHUD();
+    }
+  }
+
+  // Herobrine - very rare random sighting
+  window._herobrineTimer+=dt;
+  if(window._herobrineTimer>60&&!window._herobrineMesh&&Math.random()<0.0005){
+    const hg=new THREE.Group();
+    hg.add(mb(0,.65,0,.5,.75,.25,0x00aaff));
+    hg.add(mb(0,1.3,0,.5,.5,.5,0xc8a07a));
+    // Glowing white eyes
+    hg.add(mb(-.1,1.33,.25,.08,.06,.02,0xffffff));
+    hg.add(mb(.1,1.33,.25,.08,.06,.02,0xffffff));
+    const angle=Math.random()*Math.PI*2;
+    const dist=20+Math.random()*10;
+    hg.position.set(player.x+Math.cos(angle)*dist,SURFY+1.3,player.z+Math.sin(angle)*dist);
+    hg.lookAt(player.x,SURFY+1.3,player.z);
+    scene.add(hg);
+    window._herobrineMesh=hg;
+    sMsg('...you feel watched...');
+    setTimeout(()=>{
+      if(window._herobrineMesh){scene.remove(window._herobrineMesh);window._herobrineMesh=null;}
+    },3000);
+  }
+}
+
+// ---- Player ---- (Minecraft Steve proportions)
+function mkPlayer(){
+  pGroup=new THREE.Group();
+  const s=SKINS[G.ski];
+  // Body (torso) - 8x12x4 px = .5x.75x.25
+  pGroup.add(mb(0,.65,0,.5,.75,.25,s.sh,'body'));
+  // Head - 8x8x8 px = .5x.5x.5
+  pGroup.add(mb(0,1.3,0,.5,.5,.5,s.sk,'head'));
+  // Hair (top of head)
+  pGroup.add(mb(0,1.58,0,.52,.06,.52,s.hr));
+  // Hair sides
+  pGroup.add(mb(-.26,1.3,0,.02,.5,.52,s.hr));
+  pGroup.add(mb(.26,1.3,0,.02,.5,.52,s.hr));
+  pGroup.add(mb(0,1.3,-.26,.52,.5,.02,s.hr));
+  // Eyes - dark
+  pGroup.add(mb(-.1,1.33,.25,.08,.05,.02,0xffffff));
+  pGroup.add(mb(.1,1.33,.25,.08,.05,.02,0xffffff));
+  pGroup.add(mb(-.1,1.33,.26,.04,.04,.01,0x222222));
+  pGroup.add(mb(.1,1.33,.26,.04,.04,.01,0x222222));
+  // Mouth
+  pGroup.add(mb(0,1.2,.25,.12,.03,.02,0x6b3a2a));
+  // Arms - 4x12x4 px = .25x.75x.25
+  pGroup.add(mb(-.375,.65,0,.25,.75,.25,s.sk,'aL'));
+  pGroup.add(mb(.375,.65,0,.25,.75,.25,s.sk,'aR'));
+  // Legs - 4x12x4 px = .25x.75x.25
+  pGroup.add(mb(-.125,-.1,0,.25,.75,.25,s.pn,'lL'));
+  pGroup.add(mb(.125,-.1,0,.25,.75,.25,s.pn,'lR'));
+  // Ищем spawn без дерева - проверяем несколько точек
+  let spawnX=HWX+.5,spawnZ=HWZ+.5;
+  outer:for(let r=0;r<=6;r++){for(let dx=-r;dx<=r;dx++){for(let dz=-r;dz<=r;dz++){
+    if(Math.abs(dx)!==r&&Math.abs(dz)!==r)continue;
+    const sx=Math.floor(HWX+dx),sz=Math.floor(HWZ+dz);
+    if(sx<1||sx>=WX-1||sz<1||sz>=WZ-1)continue;
+    const sy=heightMap?heightMap[sx+sz*WX]:4;
+    // Проверяем что 3 блока над поверхностью свободны
+    if(wGet(sx,sy+1,sz)===AIR&&wGet(sx,sy+2,sz)===AIR&&wGet(sx,sy+3,sz)===AIR){
+      spawnX=sx+.5;spawnZ=sz+.5;break outer;
+    }
+  }}}
+  const spawnY=(heightMap?heightMap[Math.floor(spawnX)+Math.floor(spawnZ)*WX]:4)+2;
+  player={x:spawnX,y:spawnY,z:spawnZ,r:0};
+  pGroup.position.set(spawnX,spawnY+0.475,spawnZ);
+  scene.add(pGroup);
+}
+function uSkin(){
+  const s=SKINS[G.ski];
+  pGroup.children.forEach(c=>{const n=c.userData.n;
+    if(n==='body')c.material.color.setHex(s.sh);
+    if(n==='head'||n==='aL'||n==='aR')c.material.color.setHex(s.sk);
+    if(n==='lL'||n==='lR')c.material.color.setHex(s.pn);
+  });
+}
+function mb(x,y,z,w,h,d,col,nm){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color:col}));
+  m.position.set(x,y,z);if(nm)m.userData.n=nm;return m;
+}
+
+// ---- Villagers ----
+function mkVillagers(){
+  const vx=HWX+15,vz=HWZ-15;
+  const vsy=heightMap?heightMap[Math.min(vx,WX-1)+Math.min(vz,WZ-1)*WX]:SURFY;
+  [[vx-1,vz],[vx+1,vz],[vx,vz-2]].forEach(([px,pz],i)=>{
+    const g=new THREE.Group();
+    // Minecraft villager: brown robe, big nose, green eyes
+    const robeCols=[0x8b4513,0x6b3210,0x7b4213];
+    const rc=robeCols[i%3];
+    // Brown robe body
+    g.add(mb(0,.5,0,.55,1,.35,rc));
+    // Robe bottom (wider)
+    g.add(mb(0,-.15,0,.6,.35,.38,rc));
+    // Head - villager skin
+    g.add(mb(0,1.3,0,.5,.5,.5,0xc8a07a));
+    // Big nose - iconic MC villager
+    g.add(mb(0,1.25,.3,.2,.25,.15,0xb08060));
+    // Eyes
+    g.add(mb(-.12,1.38,.24,.06,.04,.02,0x2d5a1e));
+    g.add(mb(.12,1.38,.24,.06,.04,.02,0x2d5a1e));
+    // Eyebrows (angry look)
+    g.add(mb(-.12,1.43,.25,.08,.02,.02,0x4a3020));
+    g.add(mb(.12,1.43,.25,.08,.02,.02,0x4a3020));
+    // Arms crossed / at sides
+    g.add(mb(-.35,.65,0,.2,.6,.2,rc));
+    g.add(mb(.35,.65,0,.2,.6,.2,rc));
+    g.position.set(px+.5,vsy+1.3,pz+.5);
+    scene.add(g);
+    villagers.push({mesh:g,x:px+.5,z:pz+.5});
+  });
+}
+
+// ---- Enemies ----
+function mkEnemy(wx,wz,type){
+  const g=new THREE.Group();let hp,dmg,spd;
+  if(type==='zombie'){
+    // Minecraft zombie: green skin, cyan/teal shirt, dark blue pants
+    hp=20;dmg=3;spd=2;
+    // Torso - teal/cyan shirt
+    g.add(mb(0,.65,0,.5,.75,.25,0x00aaaa));
+    // Head - green skin
+    g.add(mb(0,1.3,0,.5,.5,.5,0x4a7a28));
+    // Hair (dark green)
+    g.add(mb(0,1.58,0,.52,.06,.52,0x2a4a18));
+    // Dark empty eyes
+    g.add(mb(-.1,1.33,.25,.08,.06,.02,0x111111));
+    g.add(mb(.1,1.33,.25,.08,.06,.02,0x111111));
+    // Arms - green skin, stretched forward
+    g.add(mb(-.375,.85,.3,.25,.65,.25,0x4a7a28));
+    g.add(mb(.375,.85,.3,.25,.65,.25,0x4a7a28));
+    // Legs - dark blue pants
+    g.add(mb(-.125,-.1,0,.25,.75,.25,0x1a1a6b));
+    g.add(mb(.125,-.1,0,.25,.75,.25,0x1a1a6b));
+  } else if(type==='skeleton'){
+    // Minecraft skeleton: white/gray bones, dark eye sockets
+    hp=15;dmg=4;spd=1.8;
+    // Thin torso - bone white
+    g.add(mb(0,.65,0,.35,.75,.2,0xcccccc));
+    // Ribs detail
+    g.add(mb(0,.75,0,.3,.1,.22,0x999999));
+    g.add(mb(0,.55,0,.3,.1,.22,0x999999));
+    // Head - skull
+    g.add(mb(0,1.3,0,.5,.5,.5,0xdddddd));
+    // Dark eye sockets
+    g.add(mb(-.1,1.35,.24,.1,.08,.04,0x111111));
+    g.add(mb(.1,1.35,.24,.1,.08,.04,0x111111));
+    // Nose hole
+    g.add(mb(0,1.25,.25,.06,.06,.02,0x333333));
+    // Mouth line
+    g.add(mb(0,1.18,.25,.14,.03,.02,0x444444));
+    // Arms - thin bones
+    g.add(mb(-.28,.7,0,.1,.7,.1,0xcccccc));
+    g.add(mb(.28,.7,0,.1,.7,.1,0xcccccc));
+    // Bow in right hand
+    g.add(mb(.35,.85,.15,.04,.4,.04,0x6b4226));
+    g.add(mb(.35,1.05,.2,.02,.02,.15,0xeeeeee)); // string
+    // Legs - thin bones
+    g.add(mb(-.1,-.05,0,.1,.6,.1,0xcccccc));
+    g.add(mb(.1,-.05,0,.1,.6,.1,0xcccccc));
+  } else if(type==='creeper'){
+    // Minecraft creeper: green, 4 legs, iconic face
+    hp=15;dmg=15;spd=1.5;
+    // Body - tall green
+    g.add(mb(0,.6,0,.5,.9,.3,0x4da83b));
+    // Head - green
+    g.add(mb(0,1.35,0,.5,.5,.5,0x4da83b));
+    // Creeper face - black
+    g.add(mb(-.1,1.42,.25,.06,.06,.02,0x111111));
+    g.add(mb(.1,1.42,.25,.06,.06,.02,0x111111));
+    // Nose/mouth frown
+    g.add(mb(0,1.32,.25,.04,.08,.02,0x111111));
+    g.add(mb(-.06,1.24,.25,.04,.04,.02,0x111111));
+    g.add(mb(.06,1.24,.25,.04,.04,.02,0x111111));
+    // 4 Legs
+    g.add(mb(-.15,-.1,.1,.2,.55,.2,0x4da83b));
+    g.add(mb(.15,-.1,.1,.2,.55,.2,0x4da83b));
+    g.add(mb(-.15,-.1,-.1,.2,.55,.2,0x4da83b));
+    g.add(mb(.15,-.1,-.1,.2,.55,.2,0x4da83b));
+    // Darker green patches
+    g.add(mb(0,.8,-.16,.3,.2,.01,0x3a8a2a));
+    g.add(mb(0,.4,.16,.3,.2,.01,0x3a8a2a));
+  } else {
+    // Mushroom (explosive) - keep original style
+    hp=10;dmg=12;spd=0;
+    g.add(mb(0,.2,0,.25,.35,.25,0xfce4ec));g.add(mb(0,.55,0,.55,.25,.55,0xe91e63));
+    g.add(mb(-.06,.25,.12,.05,.05,.04,0x111));g.add(mb(.06,.25,.12,.05,.05,.04,0x111));
+    // White spots on mushroom cap
+    g.add(mb(-.15,.65,.15,.1,.05,.1,0xffffff));
+    g.add(mb(.15,.65,-.1,.08,.05,.08,0xffffff));
+    g.add(mb(0,.7,-.2,.08,.05,.08,0xffffff));
+  }
+  // Convert world coords to scene coords
+  const sx=wx+HWX+.5, sz=wz+HWZ+.5;
+  const sy=getSurfy(sx,sz)+1.3;
+  g.position.set(sx,sy,sz);scene.add(g);
+  enemies.push({mesh:g,type,hp,mhp:hp,dmg,spd,x:sx,z:sz,active:true,
+    agR:type==='mushroom'?4:type==='creeper'?10:15,
+    atR:type==='skeleton'?12:type==='mushroom'?3:type==='creeper'?2.5:1.8,
+    aCD:0,mPh:'small',mTm:0,burn:false,bTm:0});
+}
+
+// ---- Input ----
+function kd(e){
+  if(G.dead)return;K[e.code]=true;
+  switch(e.code){
+    case'KeyE':e.preventDefault();if(!G.pau)toggleInv();break;
+    case'KeyB':e.preventDefault();if(!G.pau)tryTrade();break;
+    case'Escape':e.preventDefault();if(G.ivo)toggleInv();else if(G.tro)toggleTrade();else togglePause();break;
+    case'F4':e.preventDefault();camM='top';break;
+    case'F5':e.preventDefault();camM='first';break;
+    case'KeyT':camM='third';break;
+    case'KeyQ':placeBlk();break;
+    case'KeyC':if(typeof G.hb[G.sl]==='number')placeBlk();break;
+    case'KeyV':toggleVehicle();break;
+    case'KeyP':toggleCode();break;
+    case'KeyY':if(!G.pau&&!pkrActive)openParkour();break;
+    case'Digit1':case'Digit2':case'Digit3':case'Digit4':case'Digit5':
+    case'Digit6':case'Digit7':case'Digit8':case'Digit9':
+      G.sl=parseInt(e.code.replace('Digit',''))-1;uHUD();break;
+  }
+}
+function md(e){if(G.tro||G.ivo||G.pau||G.dead)return;if(e.button===0&&!document.pointerLockElement)renderer.domElement.requestPointerLock();}
+function mm(e){if(!document.pointerLockElement||G.tro||G.ivo||G.pau||G.dead)return;caX-=e.movementX*.003;caY=Math.max(-1.2,Math.min(1.2,caY-e.movementY*.003));}
+
+// ---- Raycast ----
+function lookBlock(maxD){
+  const dir=new THREE.Vector3();
+  if(camM==='first')dir.set(0,0,-1).applyEuler(new THREE.Euler(caY,caX,0,'YXZ'));
+  else dir.set(-Math.sin(caX),-caY*.5,-Math.cos(caX)).normalize();
+  let rx=player.x,ry=player.y+1.2,rz=player.z;
+  const step=.15;
+  let px,py,pz;
+  for(let i=0;i<maxD/step;i++){
+    px=Math.floor(rx);py=Math.floor(ry);pz=Math.floor(rz);
+    rx+=dir.x*step;ry+=dir.y*step;rz+=dir.z*step;
+    const bx=Math.floor(rx),by=Math.floor(ry),bz=Math.floor(rz);
+    const b=wGet(bx,by,bz);
+    if(b!==AIR)return{bt:b,x:bx,y:by,z:bz,px,py,pz};
+  }
+  return null;
+}
+
+// ---- Collision ----
+function solid(x,y,z){
+  const b=wGet(Math.floor(x),Math.floor(y),Math.floor(z));
+  return b!==AIR&&b!==LEAVES&&b!==WATER;
+}
+function colP(px,py,pz){
+  const r=.28; // чуть меньше чтобы углы блоков не цеплялись
+  // Проверяем 3 уровня: ноги(0.05), пояс(0.9), голова(1.7)
+  // oy=0.05 а не 0 - чтобы не цепляться за поверхность на которой стоим
+  for(let oy=0.05;oy<=1.75;oy+=0.85){
+    for(let dx=-r;dx<=r;dx+=r*2)for(let dz=-r;dz<=r;dz+=r*2){
+      if(solid(px+dx,py+oy,pz+dz))return true;
+    }
+  }
+  return false;
+}
+
+// ---- Game loop ----
+let frameCount=0,fpsTime=0;
+function animate(){
+  requestAnimationFrame(animate);
+  if(G.pau||G.dead){renderer.render(scene,camera);return;}
+  const dt=Math.min(clock.getDelta(),.05);
+  updateDN(dt);
+  uPlayer(dt);
+  uCam();
+  uMine(dt);
+  uAtk(dt);
+  uEnem(dt);
+  uProj(dt);
+  updateEasterEggs(dt);
+  updateRocketLaunch(dt);
+  checkParkourFinish();
+  updateChunks(); // rebuild dirty chunks
+  renderer.render(scene,camera);
+
+  // FPS counter
+  frameCount++;fpsTime+=dt;
+  if(fpsTime>=1){$('fps').textContent=Math.round(frameCount/fpsTime)+' FPS';frameCount=0;fpsTime=0;}
+}
+
+// ---- Player update ----
+function uPlayer(dt){
+  if(G.ivo||G.tro)return;
+  let mx=0,mz=0;
+  const fwd=new THREE.Vector3(-Math.sin(caX),0,-Math.cos(caX));
+  const rt=new THREE.Vector3(fwd.z,0,-fwd.x);
+  if(K['ArrowUp']||K['KeyW']){mx+=fwd.x;mz+=fwd.z;}
+  if(K['ArrowDown']||K['KeyS']){mx-=fwd.x;mz-=fwd.z;}
+  if(K['ArrowLeft']||K['KeyA']){mx+=rt.x;mz+=rt.z;}
+  if(K['ArrowRight']||K['KeyD']){mx-=rt.x;mz-=rt.z;}
+  const len=Math.sqrt(mx*mx+mz*mz);
+  if(len>0){mx/=len;mz/=len;player.r=Math.atan2(mx,mz);}
+
+  const spd=(G.inCar?PSPD*3:PSPD)*dt;
+
+  // Движение с авто-ступенькой: если блок на 1 выше - поднимаем игрока
+  function tryMove(ax,ay,az){
+    if(!colP(ax,ay,az)){return ay;} // свободно - идём
+    // Пробуем подняться на 1 блок (step up)
+    if(onG&&!colP(ax,ay+1,az)){return ay+1;}
+    return null; // заблокировано
+  }
+
+  let nx=player.x+mx*spd;
+  const ny_x=tryMove(nx,player.y,player.z);
+  if(ny_x!==null){player.x=nx;if(ny_x>player.y){player.y=ny_x;vel.y=0;}}
+
+  let nz=player.z+mz*spd;
+  const ny_z=tryMove(player.x,player.y,nz);
+  if(ny_z!==null){player.z=nz;if(ny_z>player.y){player.y=ny_z;vel.y=0;}}
+
+  vel.y+=GRAV*dt;
+  const velYBefore=vel.y;
+  let ny=player.y+vel.y*dt;
+  if(vel.y<=0&&colP(player.x,ny,player.z)){
+    // Найти точную поверхность: ищем самый высокий solid блок под 4 углами
+    const r=.28;
+    let groundY=ny;
+    let bestFY=-999;
+    for(let dx of[-r,r])for(let dz of[-r,r]){
+      for(let fy=Math.floor(ny+2);fy>=Math.floor(ny)-1;fy--){
+        if(solid(player.x+dx,fy,player.z+dz)){
+          if(fy>bestFY)bestFY=fy;
+          break;
+        }
+      }
+    }
+    if(bestFY>-999)groundY=bestFY+1;
+    player.y=groundY;
+    if(velYBefore<-10){
+      const dmg=Math.floor((-velYBefore-10)*1.5);
+      G.hp-=dmg;sMsg(`Упал! -${dmg} HP`);uHUD();chkD();
+    }
+    vel.y=0;onG=true;
+  } else if(vel.y>0&&colP(player.x,ny,player.z)){vel.y=0;}
+  else{player.y=ny;onG=false;}
+
+  if(K['Space']&&onG){vel.y=JUMPV;onG=false;}
+
+  player.x=Math.max(.5,Math.min(WX-.5,player.x));
+  player.z=Math.max(.5,Math.min(WZ-.5,player.z));
+  player.y=Math.max(.5,player.y);
+
+  pGroup.position.set(player.x,player.y+0.475,player.z);
+  pGroup.rotation.y=player.r;
+
+  // Move car with player when driving
+  if(G.inCar&&carMesh){
+    carMesh.position.set(player.x,getSurfy(player.x,player.z)+1,player.z);
+    carMesh.rotation.y=player.r;
+  }
+
+  // Rocket proximity hint
+  if(G.hasRocket&&rocketMesh&&!G.inCar&&!rocketLaunch){
+    const rdx=player.x-rocketMesh.position.x,rdz=player.z-rocketMesh.position.z;
+    if(Math.sqrt(rdx*rdx+rdz*rdz)<4){
+      $('chint').innerHTML='<span style="color:#4488ff;font-size:12px;font-weight:bold">V - ЛЕТЕТЬ НА РАКЕТЕ!</span>';
+    } else {
+      $('chint').innerHTML='Стрелки/WASD-движение Пробел-прыжок<br>X(держать)-копать C-поставить блок<br>V-транспорт E-рюкзак B-торговля<br>F4-вид сверху F5-вид1 T-вид3<br>1-9 выбор предмета Esc-пауза<br><span onclick="toggleCode()" style="color:#ffd700;cursor:pointer;pointer-events:all">P-секрет</span> <span onclick="openParkour()" style="color:#4caf50;cursor:pointer;pointer-events:all">Y-паркур</span>';
+    }
+  }
+
+  if(len>0){
+    const t=performance.now()/1000*8,sw=Math.sin(t)*.4;
+    pGroup.children.forEach(c=>{const n=c.userData.n;
+      if(n==='aL')c.rotation.x=sw;if(n==='aR')c.rotation.x=-sw;
+      if(n==='lL')c.rotation.x=-sw;if(n==='lR')c.rotation.x=sw;
+    });
+  }
+}
+
+// ---- Camera ----
+function uCam(){
+  const px=player.x,py=player.y,pz=player.z;
+  switch(camM){
+    case'first':camera.position.set(px,py+1.2,pz);camera.rotation.order='YXZ';camera.rotation.y=caX;camera.rotation.x=caY;pGroup.visible=false;$('cross').style.display='block';break;
+    case'top':camera.position.set(px,py+25,pz+12);camera.lookAt(px,py,pz);pGroup.visible=true;$('cross').style.display='none';break;
+    default:const d=7,cx=px+Math.sin(caX)*d*Math.cos(caY),cy=py+2+d*Math.sin(caY),cz=pz+Math.cos(caX)*d*Math.cos(caY);
+      camera.position.set(cx,Math.max(cy,1),cz);camera.lookAt(px,py+1,pz);pGroup.visible=true;$('cross').style.display='block';
+  }
+}
+
+// ---- Mining ----
+function uMine(dt){
+  const info=$('tinfo');
+  if(!K['KeyX']||G.ivo||G.tro){if(!K['KeyX']){mTgt=null;mProg=0;$('mbw').style.display='none';info.style.opacity=0;}return;}
+  const hit=lookBlock(5);
+  if(!hit){mTgt=null;mProg=0;$('mbw').style.display='none';info.style.opacity=0;return;}
+  info.textContent=BNAMES[hit.bt];info.style.opacity=1;
+  const k=`${hit.x},${hit.y},${hit.z}`;
+  if(mTgt!==k){mTgt=k;mProg=0;}
+  const si=G.hb[G.sl];
+  const tool=TOOLS.find(t=>t.id===si)||TOOLS[0];
+  const hard=BHARD[hit.bt];
+  // Проверка кирок планет
+  if((hit.bt===MOON_ROCK||hit.bt===MOON_DIRT)&&!G.tools.includes('moonpick')&&!G.tools.includes('marspick')&&!G.tools.includes('sunpick')){sMsg('Нужна кирка Луны!');return;}
+  if((hit.bt===MARS_ROCK||hit.bt===MARS_DIRT)&&!G.tools.includes('marspick')&&!G.tools.includes('sunpick')){sMsg('Нужна кирка Марса!');return;}
+  if((hit.bt===SUN_ROCK||hit.bt===SUN_DIRT)&&!G.tools.includes('sunpick')){sMsg('Нужна кирка Солнца!');return;}
+  if(hard===0){mProg=2;}
+  else if(tool.pow<hard){sMsg(`Нужна лучше кирка!`);return;}
+  else {const spd=tool.spd*(tool.pow/hard);mProg+=spd*dt;}
+
+  $('mbw').style.display='block';$('mbf').style.width=Math.min(mProg/2*100,100)+'%';
+
+  if(mProg>=2){
+    // Проверяем не бомба ли
+    if(hit.bt===MOON_BOOM||hit.bt===MARS_BOOM||hit.bt===SUN_BOOM){
+      // ВЗРЫВ!
+      const radius=3;
+      for(let dx=-radius;dx<=radius;dx++) for(let dz=-radius;dz<=radius;dz++) for(let dy=-1;dy<=radius;dy++){
+        if(dx*dx+dy*dy+dz*dz>radius*radius)continue;
+        wSet(hit.x+dx,hit.y+dy,hit.z+dz,AIR);
+      }
+      G.hp-=8;sMsg('БОМБА! -8 HP!');uHUD();chkD();
+      mTgt=null;mProg=0;$('mbw').style.display='none';info.style.opacity=0;
+      return;
+    }
+    const drop=BDROP[hit.bt];
+    if(drop===DIAMOND)G.dia++;
+    else if(drop){G.inv[drop]=(G.inv[drop]||0)+1;autoHotbar(drop);}
+    sMsg(`+1 ${BNAMES[hit.bt]}`);
+    wSet(hit.x,hit.y,hit.z,AIR);
+    mTgt=null;mProg=0;$('mbw').style.display='none';info.style.opacity=0;
+    uHUD();
+  }
+}
+
+// ---- Attack ----
+function uAtk(dt){
+  if(aCD>0)aCD-=dt;
+  if(!K['KeyC']||aCD>0||G.ivo||G.tro)return;
+  // If holding a block in hotbar, C places it (handled in kd), skip attack
+  const si=G.hb[G.sl];
+  if(typeof si==='number')return;
+  const wpn=WPNS.find(w=>w.id===si)||WPNS[0];
+  aCD=1/wpn.spd;
+  const ld=new THREE.Vector3(-Math.sin(caX),0,-Math.cos(caX));
+  let near=null,nd=3;
+  enemies.forEach(e=>{if(!e.active)return;const dx=e.x-player.x,dz=e.z-player.z,d=Math.sqrt(dx*dx+dz*dz);
+    const dot=ld.dot(new THREE.Vector3(dx,0,dz).normalize());if(d<nd&&(d<2||dot>.3)){near=e;nd=d;}});
+  pGroup.children.forEach(c=>{if(c.userData.n==='aR'){c.rotation.x=-1.2;setTimeout(()=>{c.rotation.x=0;},200);}});
+  if(!near)return;
+  near.hp-=wpn.dmg;sMsg(near.hp>0?`Hit! ${near.hp}HP`:'Killed!');
+  const dx=near.x-player.x,dz=near.z-player.z,d=Math.sqrt(dx*dx+dz*dz)||1;
+  near.x+=(dx/d)*2;near.z+=(dz/d)*2;
+  if(near.hp<=0){G.dia+=1+Math.floor(Math.random()*3);near.active=false;scene.remove(near.mesh);uHUD();}
+}
+
+// ---- Place block ----
+function placeBlk(){
+  const si=G.hb[G.sl];
+  if(si===null||si===undefined)return;
+  // si can be a number (block type) - check if placeable
+  if(typeof si==='number'){
+    if(!BPLACEABLE[si])return;
+    if((G.inv[si]||0)<=0){sMsg('No blocks!');return;}
+  } else return; // tools/weapons are strings, can't place
+  const hit=lookBlock(5);
+  let px,py,pz;
+  if(hit){px=hit.px;py=hit.py;pz=hit.pz;}
+  else{const d=new THREE.Vector3(-Math.sin(caX),0,-Math.cos(caX));
+    px=Math.floor(player.x+d.x*2);py=Math.floor(player.y);pz=Math.floor(player.z+d.z*2);}
+  if(px<0||px>=WX||py<0||py>=WY||pz<0||pz>=WZ)return;
+  if(wGet(px,py,pz)!==AIR)return;
+  const fpx=Math.floor(player.x),fpz=Math.floor(player.z),fpy=Math.floor(player.y);
+  if(px===fpx&&pz===fpz&&(py===fpy||py===fpy+1))return;
+  wSet(px,py,pz,si);
+  G.inv[si]--;if(G.inv[si]<=0)delete G.inv[si];
+  sMsg('Placed!');uHUD();
+}
+
+// ---- Enemies AI ----
+function uEnem(dt){
+  enemies.forEach(e=>{
+    if(!e.active||e.burn)return;
+    const dx=player.x-e.x,dz=player.z-e.z,dist=Math.sqrt(dx*dx+dz*dz);
+    e.aCD-=dt;
+    if(e.type==='mushroom'||e.type==='creeper'){
+      if(e.type==='creeper'&&e.mPh==='small'&&dist<e.agR&&dist>e.atR){
+        e.x+=(dx/dist)*e.spd*dt;e.z+=(dz/dist)*e.spd*dt;
+        e.mesh.position.set(e.x,getSurfy(e.x,e.z)+1.3,e.z);e.mesh.rotation.y=Math.atan2(dx,dz);
+      }
+      if(e.mPh==='small'&&dist<e.atR){e.mPh='growing';e.mTm=1.5;}
+      if(e.mPh==='growing'){e.mTm-=dt;const sc=1+(1.5-e.mTm)*(e.type==='creeper'?0.3:1.5);e.mesh.scale.set(sc,sc,sc);
+        // Creeper flashing white before explode
+        if(e.type==='creeper'&&e.mTm<0.8){e.mesh.children.forEach(ch=>{if(Math.random()<.5)ch.material.color.setHex(0xffffff);else ch.material.color.setHex(0x4da83b);});}
+        if(e.mTm<=0){
+          // Explosion destroys blocks and gives loot
+          const ex=Math.floor(e.x),ez=Math.floor(e.z),ey=getSurfy(e.x,e.z);
+          const radius=3;
+          for(let dx=-radius;dx<=radius;dx++)for(let dz=-radius;dz<=radius;dz++)for(let dy=-1;dy<=radius;dy++){
+            if(dx*dx+dy*dy+dz*dz>radius*radius)continue;
+            const bx=ex+dx,by=ey+dy,bz=ez+dz;
+            const b=wGet(bx,by,bz);
+            if(b!==AIR&&b!==WATER){
+              const drop=BDROP[b];
+              if(drop){
+                if(drop===DIAMOND)G.dia++;
+                else{G.inv[drop]=(G.inv[drop]||0)+1;autoHotbar(drop);}
+              }
+              wSet(bx,by,bz,AIR);
+            }
+          }
+          if(dist<6){G.hp-=e.dmg;sMsg(`BOOM! -${e.dmg} +blocks!`);uHUD();chkD();}
+          else{sMsg('BOOM! +blocks!');}
+          uHUD();e.active=false;scene.remove(e.mesh);
+        }
+      }return;
+    }
+    if(dist<e.agR){
+      if(dist>e.atR){e.x+=(dx/dist)*e.spd*dt;e.z+=(dz/dist)*e.spd*dt;e.mesh.position.set(e.x,getSurfy(e.x,e.z)+1.3,e.z);e.mesh.rotation.y=Math.atan2(dx,dz);}
+      if(dist<e.atR&&e.aCD<=0){
+        if(e.type==='skeleton'){shootP(e.x,getSurfy(e.x,e.z)+2,e.z,dx/dist,dz/dist,e.dmg);e.aCD=2;}
+        else{G.hp-=e.dmg;sMsg(`Удар! -${e.dmg}`);e.aCD=1;uHUD();chkD();}
+      }
+    }else if(Math.random()<.005){e.x+=(Math.random()-.5)*2;e.z+=(Math.random()-.5)*2;e.mesh.position.set(e.x,getSurfy(e.x,e.z)+1.3,e.z);}
+  });
+}
+function shootP(x,y,z,dx,dz,dmg){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(.12,.12,.5),new THREE.MeshBasicMaterial({color:0xeee}));
+  m.position.set(x,y,z);scene.add(m);projs.push({mesh:m,x,y,z,dx,dz,spd:15,dmg,life:3});
+}
+function uProj(dt){
+  for(let i=projs.length-1;i>=0;i--){const p=projs[i];
+    p.x+=p.dx*p.spd*dt;p.z+=p.dz*p.spd*dt;p.life-=dt;p.mesh.position.set(p.x,p.y,p.z);
+    if(Math.sqrt((p.x-player.x)**2+(p.z-player.z)**2)<1){G.hp-=p.dmg;sMsg(`Arrow! -${p.dmg}`);uHUD();chkD();scene.remove(p.mesh);projs.splice(i,1);continue;}
+    if(p.life<=0||solid(p.x,p.y,p.z)){scene.remove(p.mesh);projs.splice(i,1);}
+  }
+}
+
+// ---- Day (always daytime, enemies spawn on timer) ----
+let spawnTimer=0;
+const SPAWN_INTERVAL=30; // spawn wave every 30 seconds
+function updateDN(dt){
+  dTime+=dt;
+  // Sun moves across sky for visual effect, but always daytime
+  const sa=(dTime/DAYLEN)*Math.PI*2-Math.PI/2;
+  sunM.position.set(player.x+Math.cos(sa)*70,Math.max(Math.sin(sa)*70,10),player.z);
+  moonM.visible=false;
+  sL.position.set(Math.cos(sa)*40,Math.max(Math.sin(sa)*50,20),30);
+  // Always bright daytime
+  scene.background.setHex(0x87ceeb);scene.fog.color.setHex(0x87ceeb);
+  aL.intensity=.55;sL.intensity=.75;
+  sunM.visible=true;
+  // Day counter
+  if(dTime>=DAYLEN){dTime-=DAYLEN;dCount++;}
+  $('dayi').textContent=`Day ${dCount}`;$('dayi').style.color='#ffd54f';
+  // Spawn enemies on timer
+  spawnTimer+=dt;
+  if(spawnTimer>=SPAWN_INTERVAL){spawnTimer=0;spawnWave();}
+}
+function spawnWave(){
+  if(inPlanet)return; // на планете не спавним грибков
+  const ac=enemies.filter(e=>e.active).length;const n=Math.min(ELIMIT-ac,4);
+  if(n<=0)return;
+  for(let i=0;i<n;i++){
+    const type='mushroom';
+    let x,z;do{x=(Math.random()-.5)*40;z=(Math.random()-.5)*40;}while(Math.sqrt(x*x+z*z)<15);
+    mkEnemy(player.x-HWX+x,player.z-HWZ+z,type);
+  }
+  sMsg('Монстры приближаются...');
+}
+function lc(a,b,t){const ar=(a>>16)&0xff,ag=(a>>8)&0xff,ab=a&0xff,br=(b>>16)&0xff,bg=(b>>8)&0xff,bb=b&0xff;
+  return(Math.round(ar+(br-ar)*t)<<16)|(Math.round(ag+(bg-ag)*t)<<8)|Math.round(ab+(bb-ab)*t);}
+
+// ---- Trade ----
+function tryTrade(){
+  let near=false,nearV=null;
+  villagers.forEach(v=>{if(Math.sqrt((player.x-v.x)**2+(player.z-v.z)**2)<5){near=true;nearV=v;}});
+  if(near){
+    if(nearV&&nearV.isPlanet)openPlanetTrade(nearV.planet);
+    else toggleTrade();
+  } else sMsg('Подойди к жителю [B]');
+}
+function openPlanetTrade(planet){
+  G.tro=true;$('tr-ov').classList.add('open');document.exitPointerLock();
+  const prices={moon:200000000,mars:500000000,sun:20000000000};
+  const pickIds={moon:'moonpick',mars:'marspick',sun:'sunpick'};
+  const pickPrices={moon:500,mars:1000,sun:3000};
+  const rocks={moon:MOON_ROCK,mars:MARS_ROCK,sun:SUN_ROCK};
+  const rockNames={moon:'Лунный камень',mars:'Камень Марса',sun:'Камень Солнца'};
+  const pname={moon:'ЛУНА',mars:'МАРС',sun:'СОЛНЦЕ'};
+  const pick=TOOLS.find(t=>t.id===pickIds[planet]);
+  const hasPick=G.tools.includes(pickIds[planet]);
+  const rockCount=G.inv[rocks[planet]]||0;
+  let h=`<h2 style="text-align:center;color:#ffd700">Торговец - ${pname[planet]}</h2>`;
+  h+='<div class="tg">';
+  // Продать камень
+  if(rockCount>0){
+    h+=`<div class="ti" onclick="sellPlanetRock(${rocks[planet]},${prices[planet]})"><div class="ic" style="background:${DROPCOL[rocks[planet]]}"></div><div><div class="nm">${rockNames[planet]} x${rockCount}</div><div class="ds">Продать все</div></div><div class="pr">${prices[planet].toLocaleString()}${DI}</div></div>`;
+  } else {
+    h+=`<div class="ti dis"><div class="ic" style="background:${DROPCOL[rocks[planet]]}"></div><div><div class="nm">${rockNames[planet]}</div><div class="ds">Нет камней</div></div><div class="pr">${prices[planet].toLocaleString()}${DI}</div></div>`;
+  }
+  // Купить кирку
+  h+=`<div class="ti${hasPick?' dis':G.dia<pickPrices[planet]?' dis':''}" onclick="${hasPick?'':`buyPlanetPick('${pickIds[planet]}',${pickPrices[planet]})`}"><div class="ic" style="background:${pick.col}"></div><div><div class="nm">${pick.name}</div><div class="ds">${hasPick?'Куплена':'Для добычи камней'}</div></div><div class="pr">${hasPick?'Куплена':pickPrices[planet]+DI}</div></div>`;
+  // Вернуться
+  h+=`<div class="ti" onclick="returnToEarth();toggleTrade()"><div class="ic" style="background:#4488ff"></div><div><div class="nm">Вернуться на Землю</div><div class="ds">Полет домой</div></div><div class="pr">Бесплатно</div></div>`;
+  h+='</div>';
+  $('trc').innerHTML=h;$('ttabs').innerHTML='';
+}
+function toggleTrade(){
+  G.tro=!G.tro;$('tr-ov').classList.toggle('open',G.tro);
+  if(G.tro){
+    document.exitPointerLock();
+    // Восстанавливаем табы для земного торговца
+    const tabN=['sell','buy','tools','weapons','vehicles','skins'];
+    $('ttabs').innerHTML=tabN.map((n,i)=>`<div class="tt${i?'':' act'}" data-tab="${n}">${n==='sell'?'Продать':n==='buy'?'Купить':n==='tools'?'Кирки':n==='weapons'?'Оружие':n==='vehicles'?'Транспорт':'Скины'}</div>`).join('');
+    $('ttabs').querySelectorAll('.tt').forEach(t=>t.addEventListener('click',()=>{
+      $('ttabs').querySelectorAll('.tt').forEach(x=>x.classList.remove('act'));
+      t.classList.add('act');rTrade(t.dataset.tab);
+    }));
+    rTrade('sell');
+  }
+}
+function toggleInv(){G.ivo=!G.ivo;$('inv-ov').classList.toggle('open',G.ivo);if(G.ivo){document.exitPointerLock();rInv();}}
+
+let invSelected=null; // selected item type from inventory
+function rInv(){
+  const items=Object.entries(G.inv).filter(([k,v])=>v>0);let h='';
+  for(let i=0;i<15;i++){
+    if(i<items.length){const[t,c]=items[i];const sel=invSelected==t?' style="border-color:#0f0"':'';
+      h+=`<div class="islot"${sel} onclick="selInvItem(${t})"><div style="width:32px;height:32px;background:${DROPCOL[t]||'#666'};border-radius:2px"></div><div style="font-size:8px">${DROPNAME[t]||t}</div><div class="sc">${c}</div></div>`;
+    }else h+='<div class="islot"></div>';
+  }
+  $('igrid').innerHTML=h;
+  // Render hotbar inside inventory
+  let hh='';
+  for(let i=0;i<9;i++){
+    const item=G.hb[i];let ct='';
+    if(item!==null&&item!==undefined){
+      const tool=TOOLS.find(t=>t.id===item);const wpn=WPNS.find(w=>w.id===item);
+      if(tool)ct=`<div style="font-size:7px">${tool.name}</div>`;
+      else if(wpn)ct=`<div style="font-size:7px;color:#f88">${wpn.name}</div>`;
+      else if(typeof item==='number')ct=`<div style="width:24px;height:24px;background:${DROPCOL[item]||'#666'};border-radius:2px"></div><div class="sc">${G.inv[item]||0}</div>`;
+    }
+    hh+=`<div class="islot" style="width:40px;height:40px;${i===G.sl?'border-color:#fff':''}" onclick="assignToSlot(${i})"><div class="sk" style="font-size:7px">${i+1}</div>${ct}</div>`;
+  }
+  $('hbgrid').innerHTML=hh;
+}
+function selInvItem(type){invSelected=type;rInv();}
+function assignToSlot(slot){
+  if(invSelected!==null){G.hb[slot]=invSelected;invSelected=null;rInv();uHUD();sMsg('Assigned to slot '+(slot+1));}
+  else{G.hb[slot]=null;rInv();uHUD();} // clear slot if nothing selected
+}
+
+function iToHB(type){
+  for(let i=0;i<9;i++){if(!G.hb[i]||G.hb[i]===type){G.hb[i]=type;uHUD();return;}}sMsg('Hotbar full!');
+}
+// Auto-place placeable blocks into hotbar when mined
+function autoHotbar(type){
+  if(!BPLACEABLE[type])return; // only placeable blocks
+  // Already in hotbar?
+  for(let i=0;i<9;i++){if(G.hb[i]===type)return;}
+  // Find empty slot (skip first 2 for tools/weapons)
+  for(let i=2;i<9;i++){if(!G.hb[i]||G.hb[i]===null){G.hb[i]=type;return;}}
+}
+
+function rTrade(tab){
+  const c=$('trc');let h='';
+  if(tab==='sell'){
+    h='<div class="tg">';
+    for(const[k,v]of Object.entries(G.inv)){
+      if(v<=0)continue;const sv=BSELL[k];if(!sv)continue;
+      h+=`<div class="ti" onclick="sell(${k})"><div class="ic" style="background:${DROPCOL[k]||'#666'}"></div><div><div class="nm">${DROPNAME[k]} x${v}</div><div class="ds">Sell all</div></div><div class="pr">${sv}${DI}/ea</div></div>`;
+    }h+='</div>';if(!Object.entries(G.inv).some(([k,v])=>v>0&&BSELL[k]))h='<p style="text-align:center;color:#888">Nothing to sell</p>';
+  }else if(tab==='buy'){
+    h='<div class="tg">';
+    [{t:LOG,p:2},{t:DIRT,p:1},{t:SAND,p:1},{t:PLANKS,p:3},{t:COBBLE,p:3},{t:STONE,p:4}].forEach(({t,p})=>{
+      h+=`<div class="ti${G.dia<p?' dis':''}" onclick="buyR(${t},${p})"><div class="ic" style="background:${DROPCOL[t]}"></div><div><div class="nm">${DROPNAME[t]}</div><div class="ds">Buy 1</div></div><div class="pr">${p}${DI}</div></div>`;
+    });h+='</div>';
+  }else if(tab==='tools'){
+    h='<div class="tg">';TOOLS.forEach(t=>{if(!t.price)return;const o=G.tools.includes(t.id);
+      h+=`<div class="ti${o?' dis':''}" onclick="${o?'':`bTool('${t.id}')`}"><div class="ic" style="background:${t.col||'#666'}"></div><div><div class="nm">${t.name}</div><div class="ds">Pow:${t.pow} Spd:${t.spd}x</div></div><div class="pr">${o?'Owned':t.price+DI}</div></div>`;
+    });h+='</div>';
+  }else if(tab==='weapons'){
+    h='<div class="tg">';WPNS.forEach(w=>{if(!w.price)return;const o=G.wpns.includes(w.id);
+      h+=`<div class="ti${o?' dis':''}" onclick="${o?'':`bWpn('${w.id}')`}"><div class="ic" style="background:${w.col||'#666'}"></div><div><div class="nm">${w.name}</div><div class="ds">Dmg:${w.dmg} Spd:${w.spd}x</div></div><div class="pr">${o?'Owned':w.price+DI}</div></div>`;
+    });h+='</div>';
+  }else if(tab==='vehicles'){
+    h='<div class="tg">';
+    // Car
+    h+=`<div class="ti${G.hasCar?' dis':G.dia<500?' dis':''}" onclick="${G.hasCar?'':'buyCar()'}"><div class="ic" style="background:#c0392b"></div><div><div class="nm">Машина</div><div class="ds">${G.hasCar?'Куплена - нажми V':'3x скорость!'}</div></div><div class="pr">${G.hasCar?'Куплена':'500'+DI}</div></div>`;
+    // Ракета Луна
+    const rl1=G.rocketLevel>=1;
+    h+=`<div class="ti${rl1?' dis':G.dia<1200?' dis':''}" onclick="${rl1?'':'buyRocketMoon()'}"><div class="ic" style="background:#b0b8cc"></div><div><div class="nm">Ракета - Луна</div><div class="ds">${rl1?'Куплена - нажми V':'Полети на Луну!'}</div></div><div class="pr">${rl1?'Куплена':'1200'+DI}</div></div>`;
+    // Ракета Марс
+    const rl2=G.rocketLevel>=2;
+    h+=`<div class="ti${rl2?' dis':(!rl1||G.dia<1500)?' dis':''}" onclick="${rl2?'':'buyRocketMars()'}"><div class="ic" style="background:#c0501a"></div><div><div class="nm">Ракета - Марс</div><div class="ds">${rl2?'Куплена - нажми V':'Сначала нужна ракета Луны'}</div></div><div class="pr">${rl2?'Куплена':'1500'+DI}</div></div>`;
+    // Ракета Солнце
+    const rl3=G.rocketLevel>=3;
+    h+=`<div class="ti${rl3?' dis':(!rl2||G.dia<5000)?' dis':''}" onclick="${rl3?'':'buyRocketSun()'}"><div class="ic" style="background:#ffcc00"></div><div><div class="nm">Ракета - Солнце</div><div class="ds">${rl3?'Куплена':'Сначала нужна ракета Марса'}</div></div><div class="pr">${rl3?'Куплена':'5000'+DI}</div></div>`;
+    h+='</div>';
+  }else if(tab==='skins'){
+    h='<div class="tg">';SKINS.forEach((s,i)=>{if(!i)return;const o=G.osk.includes(i);const p=10+i*8;
+      h+=`<div class="ti${o?' dis':''}" onclick="${o?`aSkin(${i})`:`bSkin(${i},${p})`}"><div class="ic" style="background:#${s.sh.toString(16).padStart(6,'0')}"></div><div><div class="nm">${s.name}</div><div class="ds">${o?'Equip':'New!'}</div></div><div class="pr">${o?'Owned':p+DI}</div></div>`;
+    });h+='</div>';
+  }
+  c.innerHTML=h;
+}
+
+function sell(t){const cnt=G.inv[t]||0;if(!cnt)return;const v=BSELL[t]*cnt;G.dia+=v;G.inv[t]=0;sMsg(`+${v} алмазов`);uHUD();rTrade('sell');}
+function sellPlanetRock(type,priceEach){
+  const cnt=G.inv[type]||0;if(!cnt)return;
+  const total=priceEach*cnt;G.dia+=total;G.inv[type]=0;
+  sMsg(`+${total.toLocaleString()} алмазов!`);uHUD();
+  openPlanetTrade(G.planet);
+}
+function buyPlanetPick(id,price){
+  if(G.dia<price){sMsg('Мало алмазов!');return;}
+  if(G.tools.includes(id)){sMsg('Уже куплена!');return;}
+  G.dia-=price;G.tools.push(id);
+  for(let i=0;i<9;i++){if(!G.hb[i]){G.hb[i]=id;break;}}
+  const t=TOOLS.find(x=>x.id===id);sMsg(`Получил ${t.name}!`);uHUD();
+  openPlanetTrade(G.planet);
+}
+function buyR(t,p){if(G.dia<p){sMsg('Need diamonds!');return;}G.dia-=p;G.inv[t]=(G.inv[t]||0)+1;sMsg(`+1 ${DROPNAME[t]}`);uHUD();rTrade('buy');}
+function bTool(id){const t=TOOLS.find(x=>x.id===id);if(G.dia<t.price){sMsg('Need diamonds!');return;}G.dia-=t.price;G.tools.push(id);for(let i=0;i<9;i++){if(!G.hb[i]){G.hb[i]=id;break;}}sMsg(`Got ${t.name}!`);uHUD();rTrade('tools');}
+function bWpn(id){const w=WPNS.find(x=>x.id===id);if(G.dia<w.price){sMsg('Need diamonds!');return;}G.dia-=w.price;G.wpns.push(id);for(let i=0;i<9;i++){if(!G.hb[i]){G.hb[i]=id;break;}}sMsg(`Got ${w.name}!`);uHUD();rTrade('weapons');}
+function bSkin(i,p){if(G.dia<p){sMsg('Need diamonds!');return;}G.dia-=p;G.osk.push(i);G.ski=i;uSkin();sMsg(`Got ${SKINS[i].name}!`);uHUD();rTrade('skins');}
+function aSkin(i){G.ski=i;uSkin();sMsg(SKINS[i].name);}
+
+// ---- Vehicles ----
+function buyCar(){
+  if(G.dia<500){sMsg('Need 500 diamonds!');return;}
+  G.dia-=500;G.hasCar=true;
+  spawnCar();
+  sMsg('Car bought! Press V to drive!');uHUD();rTrade('vehicles');
+}
+function buyRocket(){buyRocketMoon();}
+function buyRocketMoon(){
+  if(G.dia<1200){sMsg('Нужно 1200 алмазов!');return;}
+  G.dia-=1200;G.hasRocket=true;G.rocketLevel=1;
+  spawnRocket();
+  sMsg('Ракета куплена! Ищи её рядом - нажми V чтобы лететь!');uHUD();
+  toggleTrade();
+  // Телепортируем игрока к ракете
+  if(rocketMesh){
+    player.x=rocketMesh.position.x+3;
+    player.z=rocketMesh.position.z+3;
+    player.y=rocketMesh.position.y+1;
+  }
+}
+function buyRocketMars(){
+  if(G.rocketLevel<1){sMsg('Сначала купи ракету Луны!');return;}
+  if(G.dia<1500){sMsg('Нужно 1500 алмазов!');return;}
+  G.dia-=1500;G.rocketLevel=2;
+  sMsg('Ракета Марса куплена! Нажми V у ракеты!');uHUD();rTrade('vehicles');
+}
+function buyRocketSun(){
+  if(G.rocketLevel<2){sMsg('Сначала купи ракету Марса!');return;}
+  if(G.dia<5000){sMsg('Нужно 5000 алмазов!');return;}
+  G.dia-=5000;G.rocketLevel=3;
+  sMsg('Ракета Солнца куплена! Нажми V у ракеты!');uHUD();rTrade('vehicles');
+}
+function spawnCar(){
+  if(carMesh){scene.remove(carMesh);}
+  carMesh=new THREE.Group();
+  // Body
+  carMesh.add(mb(0,.5,0,2,.6,1.2,0xc0392b));
+  // Roof/cabin
+  carMesh.add(mb(-.1,.95,0,1.2,.5,.9,0x2c3e50));
+  // Windows (lighter)
+  carMesh.add(mb(-.1,.95,.46,1,.35,.01,0x85c1e9));
+  carMesh.add(mb(-.1,.95,-.46,1,.35,.01,0x85c1e9));
+  // Wheels
+  [[-0.6,.15,.6],[-0.6,.15,-.6],[.6,.15,.6],[.6,.15,-.6]].forEach(([x,y,z])=>{
+    carMesh.add(mb(x,y,z,.35,.35,.15,0x222222));
+  });
+  // Headlights
+  carMesh.add(mb(-.95,.5,.3,.05,.15,.15,0xffee58));
+  carMesh.add(mb(-.95,.5,-.3,.05,.15,.15,0xffee58));
+  // Taillights
+  carMesh.add(mb(.95,.5,.3,.05,.1,.15,0xff0000));
+  carMesh.add(mb(.95,.5,-.3,.05,.1,.15,0xff0000));
+  carMesh.position.set(player.x+3,getSurfy(player.x+3,player.z)+1,player.z);
+  scene.add(carMesh);
+}
+function spawnRocket(){
+  if(rocketMesh){scene.remove(rocketMesh);}
+  rocketMesh=new THREE.Group();
+  // Main body (tall cylinder-like via boxes)
+  rocketMesh.add(mb(0,2,0,.8,4,.8,0xe0e0e0));
+  // Nose cone (red)
+  rocketMesh.add(mb(0,4.3,0,.6,.8,.6,0xc0392b));
+  rocketMesh.add(mb(0,4.9,0,.3,.5,.3,0xc0392b));
+  // Window
+  rocketMesh.add(mb(0,3.2,.41,.4,.4,.01,0x85c1e9));
+  // Fins
+  [[-0.5,0.4,.5],[.5,0.4,.5],[-.5,0.4,-.5],[.5,0.4,-.5]].forEach(([x,y,z])=>{
+    rocketMesh.add(mb(x,y,z,.5,.8,.1,0xc0392b));
+  });
+  // Engine nozzle
+  rocketMesh.add(mb(0,.1,0,.5,.3,.5,0x555555));
+  // Stripes
+  rocketMesh.add(mb(0,2.8,0,.82,.15,.82,0x2c3e50));
+  rocketMesh.add(mb(0,1.5,0,.82,.15,.82,0x2c3e50));
+  // Ракета появляется рядом с игроком
+  const rx=player?player.x+5:HWX+5;
+  const rz=player?player.z:HWZ;
+  const rsy=getSurfy(rx,rz);
+  rocketMesh.position.set(rx,rsy+1,rz);
+  scene.add(rocketMesh);
+}
+let rocketLaunch=false,rocketLaunchT=0,rocketTarget='moon';
+
+// ---- Меню планет ----
+function showPlanetMenu(){
+  G.pau=true;
+  const menu=$('planet-menu');menu.classList.add('open');
+  document.exitPointerLock();
+  const btns=$('planet-btns');btns.innerHTML='';
+  const planets=[
+    {id:'moon',name:'ЛУНА',col:'#b0b8cc',cost:1200,need:1,emoji:'🌙'},
+    {id:'mars',name:'МАРС',col:'#c0501a',cost:1500,need:2,emoji:'🔴'},
+    {id:'sun',name:'СОЛНЦЕ',col:'#ffcc00',cost:5000,need:3,emoji:'☀️'},
+  ];
+  planets.forEach(p=>{
+    const canFly=G.rocketLevel>=p.need;
+    const btn=document.createElement('div');
+    btn.style.cssText=`background:${canFly?'rgba(40,40,80,.8)':'rgba(20,20,20,.8)'};border:2px solid ${canFly?p.col:'#444'};border-radius:8px;padding:12px;cursor:${canFly?'pointer':'default'};opacity:${canFly?1:.5};display:flex;align-items:center;gap:12px`;
+    btn.innerHTML=`<span style="font-size:32px">${p.emoji}</span><div style="text-align:left"><div style="font-weight:bold;color:${p.col};font-size:16px">${p.name}</div><div style="color:#aaa;font-size:11px">${canFly?'Нажми чтобы лететь!':'Нужна ракета уровня '+p.need}</div></div>`;
+    if(canFly)btn.onclick=()=>launchToPlanet(p.id);
+    btns.appendChild(btn);
+  });
+}
+function closePlanetMenu(){$('planet-menu').classList.remove('open');G.pau=false;}
+function closePlanetGuide(){$('planet-guide').classList.remove('open');G.pau=false;}
+
+function showPlanetGuide(planet){
+  const info={
+    moon:{title:'Гид по камням ЛУНЫ',safe:{name:'Лунный камень',col:'#b0b8cc',reward:'200 000 000 алмазов'},boom:{name:'Лунная бомба',col:'#ff6688',warn:'ВЗРЫВАЕТСЯ! Не копай!'}},
+    mars:{title:'Гид по камням МАРСА',safe:{name:'Камень Марса',col:'#c0501a',reward:'500 000 000 алмазов'},boom:{name:'Бомба Марса',col:'#ff2200',warn:'ВЗРЫВАЕТСЯ! Не копай!'}},
+    sun:{title:'Гид по камням СОЛНЦА',safe:{name:'Камень Солнца',col:'#ffcc00',reward:'20 000 000 000 алмазов'},boom:{name:'Бомба Солнца',col:'#ff4400',warn:'ВЗРЫВАЕТСЯ! Не копай!'}},
+  };
+  const d=info[planet];
+  $('guide-title').textContent=d.title;
+  $('guide-content').innerHTML=`
+    <div style="display:flex;gap:16px;justify-content:center;margin-bottom:12px">
+      <div style="background:rgba(0,200,0,.15);border:2px solid #0f0;border-radius:8px;padding:12px;width:155px">
+        <div style="font-size:28px;margin-bottom:6px">✅</div>
+        <div style="width:40px;height:40px;background:${d.safe.col};border-radius:6px;margin:0 auto 6px"></div>
+        <div style="font-weight:bold;font-size:12px">${d.safe.name}</div>
+        <div style="color:#0f0;font-size:11px;margin-top:4px">Продай торговцу!</div>
+        <div style="color:#ffd700;font-size:10px;margin-top:2px">${d.safe.reward}</div>
+      </div>
+      <div style="background:rgba(255,0,0,.15);border:2px solid #f00;border-radius:8px;padding:12px;width:155px">
+        <div style="font-size:28px;margin-bottom:6px">💥</div>
+        <div style="width:40px;height:40px;background:${d.boom.col};border-radius:6px;margin:0 auto 6px"></div>
+        <div style="font-weight:bold;font-size:12px">${d.boom.name}</div>
+        <div style="color:#f00;font-size:11px;margin-top:4px">${d.boom.warn}</div>
+      </div>
+    </div>
+    <div style="color:#aaa;font-size:11px">Используй кирку планеты чтобы копать!</div>`;
+  $('planet-guide').classList.add('open');
+}
+
+function launchToPlanet(target){
+  closePlanetMenu();
+  rocketTarget=target;
+  rocketLaunch=true;rocketLaunchT=0;
+  pGroup.visible=false;
+  sMsg('ЗАПУСК РАКЕТЫ!');
+}
+function toggleVehicle(){
+  // Check rocket first
+  if(G.hasRocket&&rocketMesh&&!G.inCar){
+    const dx=player.x-rocketMesh.position.x,dz=player.z-rocketMesh.position.z;
+    if(Math.sqrt(dx*dx+dz*dz)<4){
+      showPlanetMenu();
+      return;
+    }
+  }
+  // Car
+  if(!G.hasCar){sMsg('Купи машину в магазине [B]!');return;}
+  if(G.inCar){
+    G.inCar=false;pGroup.visible=true;
+    carMesh.position.set(player.x+2,getSurfy(player.x+2,player.z)+1,player.z);
+    sMsg('Вышел из машины');
+  } else {
+    if(!carMesh)return;
+    const dx=player.x-carMesh.position.x,dz=player.z-carMesh.position.z;
+    if(Math.sqrt(dx*dx+dz*dz)<3){
+      G.inCar=true;pGroup.visible=false;
+      sMsg('Едешь! 3x скорость!');
+    } else {
+      sMsg('Подойди к машине!');
+    }
+  }
+}
+function updateRocketLaunch(dt){
+  if(!rocketLaunch||!rocketMesh)return;
+  rocketLaunchT+=dt;
+  if(rocketLaunchT<2){
+    rocketMesh.position.x+=Math.sin(rocketLaunchT*30)*.03;
+    if(Math.random()<.3){
+      const fire=mb(0,0,0,.2,.2,.2,Math.random()>.5?0xff6600:0xffaa00);
+      fire.position.set(rocketMesh.position.x+(Math.random()-.5)*.5,rocketMesh.position.y-1+Math.random()*-.5,rocketMesh.position.z+(Math.random()-.5)*.5);
+      scene.add(fire);setTimeout(()=>{scene.remove(fire);},500);
+    }
+  } else {
+    rocketMesh.position.y+=(rocketLaunchT-2)*15*dt;
+    camera.lookAt(rocketMesh.position);
+  }
+  if(rocketLaunchT>5){
+    rocketLaunch=false;
+    landOnPlanet(rocketTarget);
+  }
+}
+
+// ---- Прилет на планету ----
+function landOnPlanet(planet){
+  G.planet=planet;
+  inPlanet=true;
+  if(rocketMesh)rocketMesh.position.set(-100,-100,-100);
+  buildPlanetWorld(planet);
+  // Показываем гид после небольшой задержки
+  setTimeout(()=>showPlanetGuide(planet),800);
+}
+
+function buildPlanetWorld(planet){
+  const cfg={
+    moon:{bg:0x111122,fog:0x111122,ground:MOON_DIRT,rock:MOON_ROCK,boom:MOON_BOOM,ambI:.3,sunI:.5},
+    mars:{bg:0x4a1800,fog:0x3a1000,ground:MARS_DIRT,rock:MARS_ROCK,boom:MARS_BOOM,ambI:.4,sunI:.6},
+    sun:{bg:0xff8800,fog:0xff6600,ground:SUN_DIRT,rock:SUN_ROCK,boom:SUN_BOOM,ambI:.9,sunI:1.2},
+  }[planet];
+  // Меняем небо
+  scene.background.setHex(cfg.bg);
+  scene.fog.color.setHex(cfg.fog);
+  aL.intensity=cfg.ambI;sL.intensity=cfg.sunI;
+  // Заполняем мир планеты поверх текущего
+  world=new Uint8Array(WX*WY*WZ);
+  // Простой ровный ландшафт планеты
+  for(let x=0;x<WX;x++) for(let z=0;z<WZ;z++){
+    const sy=5+Math.floor(noise2d(x,z,8,planet==='moon'?11111:planet==='mars'?22222:33333)*3);
+    world[wIdx(x,sy,z)]=cfg.ground;
+    for(let y=0;y<sy;y++)world[wIdx(x,y,z)]=cfg.ground;
+    // Расставляем камни - примерно 1 на 8 блоков
+    if(Math.random()<0.12){
+      // Половина - хорошие, половина - бомбы
+      const isGood=Math.random()<0.5;
+      world[wIdx(x,sy+1,z)]=isGood?cfg.rock:cfg.boom;
+    }
+  }
+  // Торговец планеты
+  spawnPlanetTrader(planet);
+  // Помечаем все чанки грязными
+  for(let cx=0;cx<NCX;cx++) for(let cz=0;cz<NCZ;cz++) chunks[cx][cz].dirty=true;
+  // Сбрасываем карту высот - будет пересчитана через getSurfy
+  heightMap=null;
+  // Перемещаем игрока на поверхность планеты
+  const psy=5+Math.floor(noise2d(16,16,8,planet==='moon'?11111:planet==='mars'?22222:33333)*3);
+  player.x=16;player.y=psy+2;player.z=16;vel.y=0;
+  pGroup.visible=true;
+  pGroup.position.set(player.x,player.y+0.475,player.z);
+}
+
+function spawnPlanetTrader(planet){
+  if(planetTrader){scene.remove(planetTrader);}
+  planetTrader=new THREE.Group();
+  const col=planet==='moon'?0xb0b8cc:planet==='mars'?0xc0501a:0xffcc00;
+  const skinCol=planet==='moon'?0xaabbdd:planet==='mars'?0xdd6633:0xffee44;
+  planetTrader.add(mb(0,.5,0,.55,1,.35,col));
+  planetTrader.add(mb(0,1.3,0,.5,.5,.5,skinCol));
+  planetTrader.add(mb(0,1.25,.3,.2,.25,.15,skinCol));
+  planetTrader.add(mb(-.12,1.38,.24,.06,.04,.02,0x111111));
+  planetTrader.add(mb(.12,1.38,.24,.06,.04,.02,0x111111));
+  // Звезда на голове
+  planetTrader.add(mb(0,1.65,0,.15,.15,.15,0xffd700));
+  const tseed=planet==='moon'?11111:planet==='mars'?22222:33333;
+  const tsy=5+Math.floor(noise2d(18,18,8,tseed)*3)+2;
+  planetTrader.position.set(18,tsy,18);
+  scene.add(planetTrader);
+  villagers=[{mesh:planetTrader,x:18,z:18,isPlanet:true,planet}];
+}
+
+function returnToEarth(){
+  inPlanet=false;G.planet='earth';
+  // Восстанавливаем землю
+  scene.background.setHex(0x87ceeb);scene.fog.color.setHex(0x87ceeb);
+  aL.intensity=.55;sL.intensity=.75;
+  world=new Uint8Array(WX*WY*WZ);
+  heightMap=new Int32Array(WX*WZ);
+  for(let x=0;x<WX;x++) for(let z=0;z<WZ;z++) heightMap[x+z*WX]=Math.min(getHeight(x,z),WY-3);
+  for(let x=0;x<WX;x++) for(let z=0;z<WZ;z++){
+    const sy=heightMap[x+z*WX];const wx=x-HWX,wz=z-HWZ;const biome=getBiome(wx,wz);
+    if(biome==='sand')world[wIdx(x,sy,z)]=SAND;else if(biome==='stone')world[wIdx(x,sy,z)]=STONE;else world[wIdx(x,sy,z)]=GRASS;
+    if(sy-1>=0)world[wIdx(x,sy-1,z)]=DIRT;if(sy-2>=0)world[wIdx(x,sy-2,z)]=DIRT;
+    for(let y=0;y<=sy-3;y++)world[wIdx(x,y,z)]=STONE;
+  }
+  placeOres(COAL,120,0,7);placeOres(IRON,70,0,6);placeOres(GOLD,35,0,4);placeOres(DIAMOND,15,0,2);
+  const vx=HWX+15,vz=HWZ-15,vsy=heightMap[Math.min(vx,WX-1)+Math.min(vz,WZ-1)*WX];
+  genVillage(vx,vsy,vz);
+  const mx=HWX-8,mz=HWZ+5,msy=heightMap[Math.min(mx,WX-1)+Math.min(mz,WZ-1)*WX];
+  genMine(mx,msy,mz);
+  for(let cx=0;cx<NCX;cx++) for(let cz=0;cz<NCZ;cz++) chunks[cx][cz].dirty=true;
+  // Восстанавливаем ракету
+  if(rocketMesh)rocketMesh.position.set(HWX+20,vsy+1,HWZ-20);
+  // Восстанавливаем деревенских
+  villagers=[];mkVillagers();
+  // Телепортируем игрока
+  player.x=HWX+.5;player.y=(heightMap[HWX+HWZ*WX])+2;player.z=HWZ+.5;vel.y=0;
+  sMsg('Вернулся на Землю!');
+}
+
+// ---- Health ----
+function chkD(){if(G.hp<=0){G.hp=0;G.dead=true;$('death').classList.add('open');document.exitPointerLock();uHUD();}}
+function respawn(){G.hp=G.mhp;G.dead=false;player.x=HWX+.5;player.y=(heightMap?heightMap[HWX+HWZ*WX]:4)+1.5;player.z=HWZ+.5;vel.y=0;pGroup.visible=true;$('death').classList.remove('open');uHUD();}
+function togglePause(){G.pau=!G.pau;$('pause').classList.toggle('open',G.pau);if(G.pau)document.exitPointerLock();}
+function resume(){G.pau=false;$('pause').classList.remove('open');}
+
+// ---- HUD ----
+const GOAL_DIA=1000000000000;
+function uHUD(){
+  $('hfill').style.width=(G.hp/G.mhp*100)+'%';
+  $('htxt').textContent=`${Math.ceil(G.hp)}/${G.mhp}`;
+  $('mval').textContent=G.dia>=1000000?`${(G.dia/1000000).toFixed(1)}M`:G.dia;
+  // Проверка победы
+  if(G.dia>=GOAL_DIA&&!G.won){
+    G.won=true;G.pau=true;$('pause').classList.add('open');
+    $('pause').innerHTML=`<h1 style="color:#ffd700;font-size:40px">ПОБЕДА!</h1><p style="color:#fff;font-size:18px;margin:10px">Ты собрал 1 000 000 000 000 алмазов!</p><p style="color:#aaa;font-size:13px">Ты лучший исследователь галактики!</p><button onclick="location.reload()" style="padding:10px 30px;font-size:16px;background:#4caf50;border:none;color:#fff;border-radius:8px;cursor:pointer;margin-top:15px;pointer-events:all">Играть снова</button>`;
+  }
+  let h='';
+  for(let i=0;i<9;i++){
+    const item=G.hb[i];const act=i===G.sl?'act':'';let ct='';
+    if(item!==null&&item!==undefined){
+      const tool=TOOLS.find(t=>t.id===item);const wpn=WPNS.find(w=>w.id===item);
+      if(tool)ct=`<div style="font-size:7px">${tool.name}</div>`;
+      else if(wpn)ct=`<div style="font-size:7px;color:#f88">${wpn.name}</div>`;
+      else if(typeof item==='number'){
+        const cnt=G.inv[item]||0;
+        ct=`<div style="width:24px;height:24px;background:${DROPCOL[item]||'#666'};border-radius:2px"></div><div style="font-size:6px;color:#ccc;margin-top:1px">${DROPNAME[item]||''}</div><div class="sc">${cnt}</div>`;
+        // Remove from hotbar if count is 0
+        if(cnt<=0){G.hb[i]=null;ct='';}
+      }
+    }
+    h+=`<div class="hs ${act}" onclick="G.sl=${i};uHUD()"><div class="sk">${i+1}</div>${ct}</div>`;
+  }
+  $('hotbar').innerHTML=h;
+}
+function sMsg(t){$('msg').textContent=t;$('msg').style.opacity=1;clearTimeout(mTO);mTO=setTimeout(()=>{$('msg').style.opacity=0;},2000);}
+
+// ---- Паркур-испытания ----
+const PARKOUR_LEVELS=[
+  {name:'Прыжки новичка',reward:50,color:'#4caf50'},
+  {name:'Лестница в небо',reward:100,color:'#8bc34a'},
+  {name:'Прыжки над пропастью',reward:200,color:'#ffeb3b'},
+  {name:'Зигзаг',reward:350,color:'#ff9800'},
+  {name:'Башня прыгунов',reward:500,color:'#ff5722'},
+  {name:'Лабиринт',reward:750,color:'#f44336'},
+  {name:'Скоростной забег',reward:1000,color:'#e91e63'},
+  {name:'Прыжки в темноте',reward:1500,color:'#9c27b0'},
+  {name:'Мастер паркура',reward:2000,color:'#3f51b5'},
+  {name:'ИСПЫТАНИЕ ЧЕМПИОНА',reward:5000,color:'#ffd700'},
+];
+let pkrCompleted=new Set();
+let pkrActive=false,pkrLevel=-1,pkrFinish={x:0,y:0,z:0};
+let pkrSavePos={x:0,y:0,z:0}; // позиция до паркура
+
+function openParkour(){
+  G.pau=true;document.exitPointerLock();
+  $('parkour-menu').classList.add('open');
+  const cont=$('pkr-levels');cont.innerHTML='';
+  PARKOUR_LEVELS.forEach((lv,i)=>{
+    const done=pkrCompleted.has(i);
+    const div=document.createElement('div');
+    div.style.cssText=`background:${done?'rgba(0,100,0,.4)':'rgba(30,30,30,.8)'};border:2px solid ${lv.color};border-radius:8px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;cursor:pointer`;
+    div.innerHTML=`<div style="text-align:left"><div style="font-weight:bold;color:${lv.color}">${i+1}. ${lv.name}</div><div style="color:#aaa;font-size:11px">${done?'Пройдено!':'Награда: '+lv.reward+' алмазов'}</div></div><div style="color:#ffd700;font-weight:bold;font-size:18px">${done?'✓':lv.reward+' 💎'}</div>`;
+    if(!done)div.onclick=()=>startParkour(i);
+    cont.appendChild(div);
+  });
+}
+function closeParkour(){$('parkour-menu').classList.remove('open');G.pau=false;}
+
+function startParkour(level){
+  closeParkour();
+  pkrActive=true;pkrLevel=level;
+  // Сохраняем позицию
+  pkrSavePos={x:player.x,y:player.y,z:player.z};
+  // Генерируем паркур в стороне от мира
+  buildParkourLevel(level);
+  $('pkr-hud').style.display='block';
+  $('pkr-name').textContent=PARKOUR_LEVELS[level].name;
+  G.pau=false;
+}
+
+function buildParkourLevel(level){
+  // Паркур в зоне X=0..15, Z=WZ-20..WZ-5, высоко
+  const bx=2,bz=WZ-22,by=WY-4;
+  // Очищаем зону
+  for(let x=0;x<16;x++) for(let z=0;z<22;z++) for(let y=WY-8;y<WY;y++) world[wIdx(x,y,z+bz)]=AIR;
+
+  function pl(x,y,z,t){if(x>=0&&x<WX&&y>=0&&y<WY&&z>=0&&z<WZ)world[wIdx(x,y,z)]=t;}
+
+  // Стартовая платформа 3x3 (2 слоя чтобы было видно)
+  for(let dx=0;dx<3;dx++) for(let dz=0;dz<3;dz++){
+    pl(bx+dx,by,bz+dz,PLANKS);pl(bx+dx,by-1,bz+dz,PLANKS);
+  }
+  // Финишная платформа (золото)
+  for(let dx=0;dx<3;dx++) for(let dz=0;dz<3;dz++){
+    pl(bx+dx,by,bz+18+dz,GOLD);pl(bx+dx,by-1,bz+18+dz,GOLD);
+  }
+  pkrFinish={x:bx+1.5,y:by+1.5,z:bz+19.5};
+
+  // Генерируем платформы (2x2, 2 слоя)
+  const platforms=6+level;
+  const seed=level*7+13;
+  for(let i=0;i<platforms;i++){
+    const px2=bx+((i*seed+3)%7);
+    const heightVar=Math.floor(((i*seed*3+7)%7)*.5-(level*.3));
+    const py2=Math.max(2,Math.min(WY-3,by+heightVar));
+    const pz2=bz+4+Math.floor(i*(13/platforms));
+    // 2x2 платформа с толщиной 2
+    for(let ddx=0;ddx<2;ddx++) for(let ddy=0;ddy<2;ddy++){
+      pl(px2+ddx,py2,pz2,COBBLE);
+      pl(px2+ddx,py2-1,pz2,COBBLE);
+    }
+  }
+  // Телепортируем игрока на старт
+  player.x=bx+1.5;player.y=by+2;player.z=bz+1.5;vel.y=0;
+  for(let cx=0;cx<NCX;cx++) for(let cz=0;cz<NCZ;cz++) chunks[cx][cz].dirty=true;
+}
+
+function checkParkourFinish(){
+  if(!pkrActive)return;
+  const dx=player.x-pkrFinish.x,dz=player.z-pkrFinish.z;
+  if(Math.sqrt(dx*dx+dz*dz)<2.5&&Math.abs(player.y-pkrFinish.y)<2){
+    // Победа!
+    pkrCompleted.add(pkrLevel);
+    const reward=PARKOUR_LEVELS[pkrLevel].reward;
+    G.dia+=reward;uHUD();
+    sMsg(`Паркур пройден! +${reward} алмазов!`);
+    exitParkour();
+  }
+}
+
+function exitParkour(){
+  pkrActive=false;$('pkr-hud').style.display='none';
+  // Возвращаем игрока
+  player.x=pkrSavePos.x;player.y=pkrSavePos.y+1;player.z=pkrSavePos.z;vel.y=0;
+  for(let cx=0;cx<NCX;cx++) for(let cz=0;cz<NCZ;cz++) chunks[cx][cz].dirty=true;
+}
+
+// ---- Секретный код ----
+let codeUsed=false;
+function toggleCode(){const b=$('codebox');b.style.display=b.style.display==='none'?'block':'none';}
+function checkCode(){
+  const v=$('codeinp').value.trim();
+  $('codeinp').value='';
+  if(v==='Ramil 2027'){
+    toggleCode();
+    if(codeUsed){sMsg('Код уже использован!');return;}
+    codeUsed=true;G.dia+=1200;uHUD();
+    sMsg('СЕКРЕТНЫЙ КОД! +1200 алмазов!');
+    return;
+  }
+  sMsg('Неверный код...');
+}
+
+// ---- Start ----
+$('sbtn').addEventListener('click',()=>{$('start').style.display='none';init();});
+
+window.sell=sell;window.buyR=buyR;window.bTool=bTool;window.bWpn=bWpn;window.bSkin=bSkin;
+window.aSkin=aSkin;window.respawn=respawn;window.resume=resume;window.G=G;window.uHUD=uHUD;
+window.iToHB=iToHB;window.toggleInv=toggleInv;window.toggleTrade=toggleTrade;
+window.selInvItem=selInvItem;window.assignToSlot=assignToSlot;
+window.buyCar=buyCar;window.buyRocket=buyRocket;window.toggleVehicle=toggleVehicle;
+window.toggleCode=toggleCode;window.checkCode=checkCode;
+window.buyRocketMoon=buyRocketMoon;window.buyRocketMars=buyRocketMars;window.buyRocketSun=buyRocketSun;
+window.closePlanetMenu=closePlanetMenu;window.closePlanetGuide=closePlanetGuide;
+window.sellPlanetRock=sellPlanetRock;window.buyPlanetPick=buyPlanetPick;
+window.returnToEarth=returnToEarth;window.launchToPlanet=launchToPlanet;
+window.openParkour=openParkour;window.closeParkour=closeParkour;window.exitParkour=exitParkour;
+</script>
+</body>
+</html>
